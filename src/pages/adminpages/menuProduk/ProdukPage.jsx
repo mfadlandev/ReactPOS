@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useProducts } from "../../../context/ProductContext";
@@ -20,31 +20,90 @@ export default function AdminDashboard() {
   const [keyword, setKeyword] = useState("");
   const [category, setCategory] = useState("");
 
+  const [selectedOutlet, setSelectedOutlet] = useState("");
+
+  const { getCurrentUser, getOutlets } = useProducts();
+
+  // Ambil user login
+  const { data: userResponse, isLoading: loadingUser } = useQuery({
+    queryKey: ["currentUser"],
+    queryFn: getCurrentUser,
+  });
+
+  const currentUser = userResponse?.data ?? userResponse;
+  const roleName = currentUser?.role?.name ?? currentUser?.role;
+  const isAdminPusat = roleName === "admin_pusat";
+
+  // Ambil outlet khusus admin pusat
+  const {
+    data: outletsResponse,
+    isLoading: loadingOutlets,
+    isError: errorOutlets,
+  } = useQuery({
+    queryKey: ["outlets"],
+    queryFn: getOutlets,
+    enabled: !loadingUser && isAdminPusat,
+  });
+
+  const outlets = Array.isArray(outletsResponse)
+    ? outletsResponse
+    : (outletsResponse?.data ?? []);
+
   // GET CATEGORIES
   const { data: categories } = useQuery({
     queryKey: ["categories"],
     queryFn: getCategories,
   });
 
-  // SEARCH DAN FILTER
-  const handleSearch = () => {
+  // LIVE SEARCH
+  const handleKeywordChange = (value) => {
+    setKeyword(value);
+
     setProductParams({
       ...productParams,
-      keyword,
+      keyword: value,
       category_id: category,
+      outlet_id: selectedOutlet,
       page: 1,
     });
   };
 
-  // RESET FILTER
+  // LIVE FILTER KATEGORI
+  const handleCategoryChange = (value) => {
+    setCategory(value);
+
+    setProductParams({
+      ...productParams,
+      keyword,
+      category_id: value,
+      outlet_id: selectedOutlet,
+      page: 1,
+    });
+  };
+
+  // LIVE FILTER OUTLET
+  const handleOutletChange = (value) => {
+    setSelectedOutlet(value);
+
+    setProductParams({
+      ...productParams,
+      keyword,
+      category_id: category,
+      outlet_id: value,
+      page: 1,
+    });
+  };
+
   const handleReset = () => {
     setKeyword("");
     setCategory("");
+    setSelectedOutlet("");
 
     setProductParams({
       ...productParams,
       keyword: "",
       category_id: "",
+      outlet_id: "",
       page: 1,
     });
   };
@@ -180,18 +239,7 @@ export default function AdminDashboard() {
             <input
               type="text"
               value={keyword}
-              onChange={(e) => {
-                const value = e.target.value;
-
-                setKeyword(value);
-
-                setProductParams({
-                  ...productParams,
-                  keyword: value,
-                  category_id: category,
-                  page: 1,
-                });
-              }}
+              onChange={(e) => handleKeywordChange(e.target.value)}
               placeholder="Cari nama produk..."
               className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
             />
@@ -201,7 +249,7 @@ export default function AdminDashboard() {
           <div className="w-full lg:w-64">
             <select
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
+              onChange={(e) => handleCategoryChange(e.target.value)}
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm bg-white outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition"
             >
               <option value="">Semua Kategori</option>
@@ -214,13 +262,30 @@ export default function AdminDashboard() {
             </select>
           </div>
 
-          {/* Search Button */}
-          <button
-            onClick={handleSearch}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl text-sm font-semibold transition"
-          >
-            Cari
-          </button>
+          {isAdminPusat && (
+            <div className="w-full lg:w-64">
+              <select
+                value={selectedOutlet}
+                onChange={(e) => handleOutletChange(e.target.value)}
+                disabled={loadingOutlets || errorOutlets}
+                className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-gray-100"
+              >
+                <option value="">
+                  {loadingOutlets
+                    ? "Memuat outlet..."
+                    : errorOutlets
+                      ? "Gagal memuat outlet"
+                      : "Semua Outlet"}
+                </option>
+
+                {outlets.map((outlet) => (
+                  <option key={outlet.id} value={outlet.id}>
+                    {outlet.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {/* Reset Button */}
           <button

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useProducts } from "../../../context/ProductContext";
 import { useNavigate } from "react-router-dom";
@@ -8,6 +9,10 @@ export default function KategoriPage() {
     useProducts();
 
   const navigate = useNavigate();
+
+  // State search dan filter outlet
+  const [keyword, setKeyword] = useState("");
+  const [selectedOutlet, setSelectedOutlet] = useState("");
 
   // Ambil data user yang sedang login
   const { data: userResponse, isLoading: loadingUser } = useQuery({
@@ -32,37 +37,18 @@ export default function KategoriPage() {
     enabled: !loadingUser,
   });
 
-  const { data: outlets = [], isLoading: loadingOutlets } = useQuery({
+  // Ambil outlet khusus admin pusat
+  const {
+    data: outlets = [],
+    isLoading: loadingOutlets,
+    isError: errorOutlets,
+  } = useQuery({
     queryKey: ["outlets"],
     queryFn: getOutlets,
     enabled: !loadingUser && isAdminPusat,
   });
 
-  // Loading
-  if (loadingUser || isLoading || (isAdminPusat && loadingOutlets)) {
-    return (
-      <div className="space-y-5 animate-pulse">
-        <div className="h-8 w-48 rounded-lg bg-gray-200" />
-        <div className="h-24 rounded-2xl bg-gray-100" />
-        <div className="h-72 rounded-2xl bg-gray-100" />
-      </div>
-    );
-  }
-
-  // Error
-  if (isError) {
-    return (
-      <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
-        <p className="font-semibold text-red-600">Gagal memuat data kategori</p>
-
-        <p className="mt-1 text-sm text-red-400">
-          Silakan coba refresh halaman.
-        </p>
-      </div>
-    );
-  }
-
-  // Normalisasi data kategori
+  // Normalisasi data
   const categoryList = Array.isArray(categories)
     ? categories
     : (categories?.data ?? []);
@@ -75,9 +61,32 @@ export default function KategoriPage() {
       (item) => Number(item.id) === Number(outletId),
     );
 
-    return outlet?.name ?? `Outlet ID ${outletId}`;
+    return outlet?.name ?? `Outlet ID ${outletId ?? "-"}`;
   };
 
+  // SEARCH DAN FILTER OUTLET
+  const filteredCategories = categoryList.filter((cat) => {
+    const categoryName = cat.category ?? cat.name ?? "";
+
+    // Filter berdasarkan nama kategori
+    const matchKeyword = categoryName
+      .toLowerCase()
+      .includes(keyword.toLowerCase());
+
+    // Filter berdasarkan outlet
+    const matchOutlet =
+      !selectedOutlet || Number(cat.outlet_id) === Number(selectedOutlet);
+
+    return matchKeyword && matchOutlet;
+  });
+
+  // RESET SEARCH DAN FILTER
+  const handleReset = () => {
+    setKeyword("");
+    setSelectedOutlet("");
+  };
+
+  // HAPUS KATEGORI
   const handleDelete = async (categoryId) => {
     const confirmed = window.confirm("Yakin ingin menghapus kategori ini?");
 
@@ -91,6 +100,30 @@ export default function KategoriPage() {
       toast.error(error.response?.data?.message ?? "Gagal menghapus kategori");
     }
   };
+
+  // LOADING
+  if (loadingUser || isLoading || (isAdminPusat && loadingOutlets)) {
+    return (
+      <div className="space-y-5 animate-pulse">
+        <div className="h-8 w-48 rounded-lg bg-gray-200" />
+        <div className="h-24 rounded-2xl bg-gray-100" />
+        <div className="h-72 rounded-2xl bg-gray-100" />
+      </div>
+    );
+  }
+
+  // ERROR
+  if (isError) {
+    return (
+      <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
+        <p className="font-semibold text-red-600">Gagal memuat data kategori</p>
+
+        <p className="mt-1 text-sm text-red-400">
+          Silakan coba refresh halaman.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -119,13 +152,15 @@ export default function KategoriPage() {
       {/* STATISTIK */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-gray-500">Total Kategori</p>
+          <p className="text-sm font-medium text-gray-500">
+            Kategori Ditampilkan
+          </p>
 
           <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
-            {categoryList.length}
+            {filteredCategories.length}
           </h2>
 
-          <p className="mt-1 text-xs text-gray-400">Kategori terdaftar</p>
+          <p className="mt-1 text-xs text-gray-400">Hasil search dan filter</p>
         </div>
 
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
@@ -137,9 +172,64 @@ export default function KategoriPage() {
 
           <p className="mt-1 text-xs text-gray-400">
             {isAdminPusat
-              ? "Melihat kategori seluruh outlet"
-              : "Melihat kategori outlet sendiri"}
+              ? "Mengelola kategori seluruh outlet"
+              : "Mengelola kategori outlet sendiri"}
           </p>
+        </div>
+      </div>
+
+      {/* SEARCH DAN FILTER */}
+      <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+        <div className="mb-4">
+          <h2 className="font-bold text-gray-800">Cari dan Filter Kategori</h2>
+
+          <p className="mt-1 text-sm text-gray-400">
+            Cari kategori berdasarkan nama atau outlet.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3 lg:flex-row">
+          {/* SEARCH */}
+          <div className="flex-1">
+            <input
+              type="text"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Cari nama kategori..."
+              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+            />
+          </div>
+
+          {/* FILTER OUTLET: ADMIN PUSAT */}
+          {isAdminPusat && (
+            <div className="w-full lg:w-64">
+              <select
+                value={selectedOutlet}
+                onChange={(e) => setSelectedOutlet(e.target.value)}
+                disabled={errorOutlets}
+                className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-gray-100"
+              >
+                <option value="">
+                  {errorOutlets ? "Gagal memuat outlet" : "Semua Outlet"}
+                </option>
+
+                {outletList.map((outlet) => (
+                  <option key={outlet.id} value={outlet.id}>
+                    {outlet.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* RESET */}
+          <button
+            type="button"
+            onClick={handleReset}
+            className="rounded-xl bg-gray-100 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-200"
+          >
+            Reset
+          </button>
         </div>
       </div>
 
@@ -184,7 +274,7 @@ export default function KategoriPage() {
             </thead>
 
             <tbody className="divide-y divide-gray-100">
-              {categoryList.map((cat, index) => {
+              {filteredCategories.map((cat, index) => {
                 const categoryId = cat.category_id ?? cat.id;
                 const categoryName = cat.category ?? cat.name;
 
@@ -232,7 +322,7 @@ export default function KategoriPage() {
               })}
 
               {/* DATA KOSONG */}
-              {categoryList.length === 0 && (
+              {filteredCategories.length === 0 && (
                 <tr>
                   <td colSpan={isAdminPusat ? 4 : 3} className="px-5 py-16">
                     <div className="text-center">
@@ -241,7 +331,7 @@ export default function KategoriPage() {
                       </h3>
 
                       <p className="mt-1 text-sm text-gray-400">
-                        Belum ada kategori yang terdaftar.
+                        Coba gunakan kata kunci atau outlet lain.
                       </p>
                     </div>
                   </td>
@@ -254,7 +344,11 @@ export default function KategoriPage() {
         {/* FOOTER */}
         <div className="flex items-center justify-between border-t border-gray-100 p-5">
           <p className="text-sm text-gray-400">
-            Total{" "}
+            Menampilkan{" "}
+            <span className="font-semibold text-gray-700">
+              {filteredCategories.length}
+            </span>{" "}
+            dari{" "}
             <span className="font-semibold text-gray-700">
               {categoryList.length}
             </span>{" "}

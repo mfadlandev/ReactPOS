@@ -1,4 +1,3 @@
-
 import { createContext, useContext, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import apiClient from "../utils/apiClient";
@@ -15,6 +14,7 @@ export const ProductProvider = ({ children }) => {
     limit: 8,
     category_id: "",
     keyword: "",
+    outlet_id: "",
   });
 
   // =========================
@@ -27,6 +27,7 @@ export const ProductProvider = ({ children }) => {
     limit = 8,
     category_id = "",
     keyword = "",
+    outlet_id = "",
   }) => {
     const res = await apiClient.get("/products", {
       params: {
@@ -34,6 +35,7 @@ export const ProductProvider = ({ children }) => {
         limit,
         category_id,
         keyword,
+        outlet_id,
       },
     });
 
@@ -91,7 +93,7 @@ export const ProductProvider = ({ children }) => {
           headers: {
             "Content-Type": "multipart/form-data",
           },
-        }
+        },
       );
 
       queryClient.invalidateQueries({
@@ -134,10 +136,7 @@ export const ProductProvider = ({ children }) => {
   // ADD CATEGORY
   const addCategory = async (formData) => {
     try {
-      const response = await apiClient.post(
-        "/categories",
-        formData
-      );
+      const response = await apiClient.post("/categories", formData);
 
       queryClient.invalidateQueries({
         queryKey: ["categories"],
@@ -157,10 +156,7 @@ export const ProductProvider = ({ children }) => {
   // UPDATE CATEGORY
   const updateCategory = async (id, formData) => {
     try {
-      const response = await apiClient.put(
-        `/categories/${id}`,
-        formData
-      );
+      const response = await apiClient.put(`/categories/${id}`, formData);
 
       queryClient.invalidateQueries({
         queryKey: ["categories"],
@@ -180,9 +176,7 @@ export const ProductProvider = ({ children }) => {
   // DELETE CATEGORY
   const deleteCategory = async (id) => {
     try {
-      const response = await apiClient.delete(
-        `/categories/${id}`
-      );
+      const response = await apiClient.delete(`/categories/${id}`);
 
       queryClient.invalidateQueries({
         queryKey: ["categories"],
