@@ -1,9 +1,11 @@
+
 import CardProduk from "../../components/CardProduk";
 import Navbar from "../../components/Navbar";
 import Search from "../../components/Search";
 import { useQuery } from "@tanstack/react-query";
 import { useProducts } from "../../context/ProductContext";
-import { useState } from "react";
+import { useAuth } from "../../context/AuthContext";
+import { useMemo, useState } from "react";
 
 export default function MenuKiri() {
   const {
@@ -14,6 +16,11 @@ export default function MenuKiri() {
     setProductParams,
   } = useProducts();
 
+  const { user } = useAuth();
+
+  // Mengambil nama role dari user yang sedang login
+  const roleName = user?.role;
+
   const { data: categories } = useQuery({
     queryKey: ["categories"],
     queryFn: getCategories,
@@ -21,7 +28,33 @@ export default function MenuKiri() {
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
+  const [active, setActive] = useState("Semua Produk");
 
+  // Menghilangkan kategori dengan nama sama khusus admin pusat
+  const filteredCategories = useMemo(() => {
+    if (!categories) return [];
+
+    if (roleName === "admin_pusat") {
+      const uniqueCategories = new Map();
+
+      categories.forEach((item) => {
+        const categoryName = item.category
+          .trim()
+          .toLowerCase();
+
+        if (!uniqueCategories.has(categoryName)) {
+          uniqueCategories.set(categoryName, item);
+        }
+      });
+
+      return Array.from(uniqueCategories.values());
+    }
+
+    // Admin outlet dan karyawan tetap menampilkan kategori normal
+    return categories;
+  }, [categories, roleName]);
+
+  // Mengatur kategori yang dipilih
   const handleCategory = (id, name) => {
     setCategory(id);
     setActive(name);
@@ -33,6 +66,7 @@ export default function MenuKiri() {
     });
   };
 
+  // Mengatur pencarian produk
   const handleSearch = (value) => {
     setSearch(value);
 
@@ -43,35 +77,55 @@ export default function MenuKiri() {
       keyword: value,
     });
   };
-  const [active, setActive] = useState("Semua Produk");
 
   return (
     <>
-      {/* kiri */}
+      {/* Menu sebelah kiri */}
       <div className="w-full bg-white rounded-3xl h-218 shadow-xl border border-black/30 p-5 flex flex-col">
+        {/* Navbar kategori */}
         <div className="flex flex-wrap gap-2 rounded-3xl shadow-xl border border-black/20 p-3 shrink-0">
           <Navbar
             active={active === "Semua Produk"}
-            onClick={() => handleCategory("", "Semua Produk")}
-          ></Navbar>
-          {categories?.map((item) => (
+            onClick={() =>
+              handleCategory("", "Semua Produk")
+            }
+          >
+            Semua Produk
+          </Navbar>
+
+          {filteredCategories.map((item) => (
             <Navbar
               key={item.category_id}
               active={active === item.category}
-              onClick={() => handleCategory(item.category_id, item.category)}
+              onClick={() =>
+                handleCategory(
+                  item.category_id,
+                  item.category
+                )
+              }
             >
               {item.category}
             </Navbar>
           ))}
         </div>
 
-        <Search search={search} setSearch={handleSearch} />
+        {/* Search produk */}
+        <Search
+          search={search}
+          setSearch={handleSearch}
+        />
 
+        {/* Daftar produk */}
         <div className="grid grid-cols-4 mt-5 gap-5">
           {products.map((item) => (
-            <CardProduk key={item.id} p={item} />
+            <CardProduk
+              key={item.product_id ?? item.id}
+              p={item}
+            />
           ))}
         </div>
+
+        {/* Pagination */}
         <div className="flex justify-center items-center gap-3 mt-auto pt-6">
           <button
             disabled={pagination?.current_page <= 1}
@@ -87,11 +141,15 @@ export default function MenuKiri() {
           </button>
 
           <span>
-            Halaman {pagination?.current_page} dari {pagination?.last_page}
+            Halaman {pagination?.current_page} dari{" "}
+            {pagination?.last_page}
           </span>
 
           <button
-            disabled={pagination?.current_page >= pagination?.last_page}
+            disabled={
+              pagination?.current_page >=
+              pagination?.last_page
+            }
             onClick={() =>
               setProductParams({
                 ...productParams,

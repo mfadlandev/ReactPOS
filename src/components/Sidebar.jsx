@@ -1,35 +1,61 @@
+
 import { Link } from "react-router-dom";
 
 export default function Sidebar({ sidebarOpen }) {
   return (
     <div
-      className={`${
-        sidebarOpen ? "block" : "hidden"
-      } md:flex md:flex-col w-64 min-h-screen bg-white shadow-md`}
+      className={`
+        ${sidebarOpen ? "block" : "hidden"}
+        md:flex md:flex-col
+        w-64 min-h-screen
+        bg-gray-50
+        p-4
+      `}
     >
-      <div className="p-4 font-bold text-xl">My Admin</div>
+      {/* Header */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-5">
+        <h1 className="font-extrabold text-xl text-gray-800">
+          POS <span className="text-blue-600">Admin</span>
+        </h1>
 
-      <nav className="flex flex-col p-4 space-y-2">
-        <Link to="/admin" className="hover:bg-gray-200 p-2 rounded">
-          Dashboard
-        </Link>
+        <p className="text-xs text-gray-400 mt-1">
+          Multi Outlet Management
+        </p>
+      </div>
 
-        <Link to="/Admin/Kategori" className="hover:bg-gray-200 p-2 rounded">
-          Kategori
-        </Link>
+      {/* Menu dan tombol kasir dalam satu container */}
+      <nav className="flex flex-col flex-1 bg-white rounded-2xl shadow-sm border border-gray-100 p-3">
+        {/* Daftar menu */}
+        <div className="flex flex-col gap-2">
+          <Link
+            to="/admin"
+            className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium text-gray-600 transition duration-200"
+          >
+            Dashboard
+          </Link>
 
-        <Link to="/Admin/Produk" className="hover:bg-gray-200 p-2 rounded">
-          Produk
-        </Link>
-        
-        <Link to="/Admin/Transaksi" className="hover:bg-gray-200 p-2 rounded">
-          Transaksi
-        </Link>
+          <Link
+            to="/Admin/Kategori"
+            className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium text-gray-600 transition duration-200"
+          >
+            Kategori
+          </Link>
+
+          <Link
+            to="/Admin/Produk"
+            className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium text-gray-600 transition duration-200"
+          >
+            Produk
+          </Link>
+
+          <Link
+            to="/Admin/Transaksi"
+            className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium text-gray-600 transition duration-200"
+          >
+            Transaksi
+          </Link>
+        </div>
       </nav>
-
-      <Link to="/" className="mt-auto m-4 p-2 rounded-xl hover:bg-gray-600 bg-black text-white text-center font-bold">
-        Back Home
-      </Link>
     </div>
   );
 }
