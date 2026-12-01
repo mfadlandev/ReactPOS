@@ -3,13 +3,14 @@ import MainLayout from "./layouts/MainLayout";
 import KasirPages from "./pages/kasir/KasirPage";
 import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/adminpages/AdminDashboard";
-import AboutPage from "./pages/adminpages/AboutPage";
 import KategoriPage from "./pages/adminpages/menuKategori/KategoriPage";
 import ProdukPage from "./pages/adminpages/menuProduk/ProdukPage";
-import TransaksiPage from "./pages/adminpages/menuTransaksi/TransaksiPage";
 import ProductForm from "./pages/adminpages/menuProduk/ProductForm";
+import KategoriForm from "./pages/adminpages/menuKategori/KategoriForm";
+import KategoriEdit from "./pages/adminpages/menuKategori/KategoriEdit";
 import ProductEdit from "./pages/adminpages/menuProduk/ProductEdit";
 import LoginPage from "./pages/LoginPage";
+import TransaksiPage from "./pages/adminpages/menuTransaksi/TransaksiPage";
 import LogoutPage from "./pages/LogoutPage";
 
 export default function App() {
@@ -26,11 +27,16 @@ export default function App() {
           {/* Default route di dalam AdminLayout */}
           {/* mapping path ke component page, gunakan autocompletion */}
           <Route index element={<AdminDashboard />} />
+
+          {/* produk */}
+          <Route path="produk" element={<ProdukPage />} />
           <Route path="add-product" element={<ProductForm />} />
           <Route path="edit-product/:id" element={<ProductEdit />} />
-          <Route path="about" element={<AboutPage />} />
+
+          {/* kategori */}
           <Route path="kategori" element={<KategoriPage />} />
-          <Route path="produk" element={<ProdukPage />} />
+          <Route path="/admin/add-category" element={<KategoriForm />} />
+          <Route path="/admin/edit-category/:id" element={<KategoriEdit />} />
           <Route path="transaksi" element={<TransaksiPage />} />
         </Route>
       </Routes>

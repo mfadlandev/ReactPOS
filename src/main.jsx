@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "react-hot-toast";
 import { ProductProvider } from "./context/ProductContext.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
+import { CategoryProvider } from "./context/CategoryContext.jsx";
 
 const queryClient = new QueryClient();
 createRoot(document.getElementById("root")).render(
@@ -16,10 +17,12 @@ createRoot(document.getElementById("root")).render(
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <ProductProvider>
-            <CartProvider>
-              <App />
-              <Toaster position="top-right" reverseOrder={false} />
-            </CartProvider>
+            <CategoryProvider>
+              <CartProvider>
+                <App />
+                <Toaster position="top-right" reverseOrder={false} />
+              </CartProvider>
+            </CategoryProvider>
           </ProductProvider>
         </AuthProvider>
       </QueryClientProvider>

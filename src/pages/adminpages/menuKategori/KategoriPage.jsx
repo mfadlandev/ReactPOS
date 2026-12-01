@@ -141,7 +141,7 @@ export default function KategoriPage() {
 
         <button
           type="button"
-          onClick={() => navigate("/Admin/kategori/tambah")}
+          onClick={() => navigate("/admin/add-category")}
           className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700"
         >
           <span className="text-lg">+</span>
@@ -301,7 +301,7 @@ export default function KategoriPage() {
                         <button
                           type="button"
                           onClick={() =>
-                            navigate(`/Admin/kategori/edit/${categoryId}`)
+                            navigate(`/admin/edit-category/${categoryId}`)
                           }
                           className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-100"
                         >
