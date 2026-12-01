@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useProducts } from "../../context/ProductContext";
+import { useProducts } from "../../../context/ProductContext";
 import toast from "react-hot-toast";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -8,20 +8,64 @@ export default function ProductEdit() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const { getCategories, getProductById, updateProduct } = useProducts();
+  const {
+    getCategories,
+    getProductById,
+    updateProduct,
+    getOutlets,
+    getCurrentUser,
+  } = useProducts();
 
+  // =========================
+  // GET USER LOGIN
+  // =========================
+  const { data: userResponse, isLoading: loadingUser } = useQuery({
+    queryKey: ["currentUser"],
+    queryFn: getCurrentUser,
+  });
+
+  const currentUser = userResponse?.data ?? userResponse;
+  const roleName = String(
+    currentUser?.role?.name ??
+      currentUser?.role?.role_name ??
+      currentUser?.role ??
+      "",
+  )
+    .toLowerCase()
+    .trim();
+
+  const isAdminPusat = roleName === "admin_pusat";
+
+  // =========================
+  // GET OUTLETS
+  // =========================
+  const {
+    data: outlets = [],
+    isLoading: loadingOutlets,
+    isError: errorOutlets,
+  } = useQuery({
+    queryKey: ["outlets"],
+    queryFn: getOutlets,
+    enabled: !loadingUser && isAdminPusat,
+  });
+
+  // =========================
   // GET CATEGORIES
+  // =========================
   const { data: categories = [], isLoading: loadingCategories } = useQuery({
     queryKey: ["categories"],
     queryFn: getCategories,
   });
 
+  // =========================
   // FORM DATA
+  // =========================
   const [formData, setFormData] = useState({
     name: "",
     price: "",
     stock: "",
     category_id: "",
+    outlet_id: "",
     description: "",
     img: null,
   });
@@ -31,7 +75,9 @@ export default function ProductEdit() {
   const [isSaving, setIsSaving] = useState(false);
   const [isLoadingProduct, setIsLoadingProduct] = useState(true);
 
+  // =========================
   // GET PRODUCT DETAIL
+  // =========================
   useEffect(() => {
     const fetchProduct = async () => {
       try {
@@ -50,6 +96,7 @@ export default function ProductEdit() {
               res.category?.category_id ??
               "",
           ),
+          outlet_id: String(res.outlet_id ?? res.outlet?.id ?? ""),
           img: null,
         });
 
@@ -65,7 +112,9 @@ export default function ProductEdit() {
     fetchProduct();
   }, [id, getProductById]);
 
+  // =========================
   // HANDLE INPUT
+  // =========================
   const handleChange = (e) => {
     const { name, value, files } = e.target;
 
@@ -88,9 +137,35 @@ export default function ProductEdit() {
       ...prev,
       [name]: value,
     }));
+
+    // Jika outlet berubah, reset kategori
+    if (name === "outlet_id") {
+      setFormData((prev) => ({
+        ...prev,
+        outlet_id: value,
+        category_id: "",
+      }));
+    }
   };
 
+  // =========================
+  // FILTER KATEGORI BERDASARKAN OUTLET
+  // =========================
+  const filteredCategories = categories.filter((category) => {
+    // Jika API kategori memiliki outlet_id,
+    // tampilkan kategori milik outlet yang dipilih.
+    if (category.outlet_id !== undefined) {
+      return String(category.outlet_id) === String(formData.outlet_id);
+    }
+
+    // Jika API tidak mengirim outlet_id,
+    // gunakan seluruh kategori yang tersedia.
+    return true;
+  });
+
+  // =========================
   // HANDLE SUBMIT
+  // =========================
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -105,7 +180,14 @@ export default function ProductEdit() {
     data.append("category_id", formData.category_id);
     data.append("description", formData.description ?? "");
 
-    // Kirim gambar hanya jika user memilih gambar baru
+    // Outlet admin pusat bisa diubah
+    if (isAdminPusat) {
+      data.append("outlet_id", formData.outlet_id);
+    } else {
+      data.append("outlet_id", currentUser?.outlet_id ?? "");
+    }
+
+    // Gambar dikirim hanya jika diganti
     if (formData.img instanceof File) {
       data.append("img", formData.img);
     }
@@ -138,8 +220,15 @@ export default function ProductEdit() {
       errors[field] ? "border-red-400" : "border-gray-200"
     }`;
 
+  // =========================
   // LOADING
-  if (isLoadingProduct || loadingCategories) {
+  // =========================
+  if (
+    isLoadingProduct ||
+    loadingCategories ||
+    loadingUser ||
+    (isAdminPusat && loadingOutlets)
+  ) {
     return (
       <div className="rounded-2xl bg-white p-8 shadow-sm">
         <p className="text-sm text-gray-500">Memuat data produk...</p>
@@ -181,6 +270,50 @@ export default function ProductEdit() {
         </div>
 
         <div className="space-y-5 p-5">
+          {/* OUTLET */}
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-gray-700">
+              Outlet
+            </label>
+
+            <select
+              name="outlet_id"
+              value={
+                isAdminPusat
+                  ? formData.outlet_id
+                  : String(currentUser?.outlet_id ?? "")
+              }
+              onChange={handleChange}
+              disabled={!isAdminPusat || loadingOutlets || errorOutlets}
+              className={`${inputClass("outlet_id")} ${
+                !isAdminPusat
+                  ? "cursor-not-allowed bg-gray-100 text-gray-500"
+                  : "bg-white"
+              }`}
+            >
+              {isAdminPusat ? (
+                <>
+                  <option value="">-- Pilih Outlet --</option>
+
+                  {outlets.map((outlet) => (
+                    <option key={outlet.id} value={String(outlet.id)}>
+                      {outlet.name}
+                    </option>
+                  ))}
+                </>
+              ) : (
+                <option value={String(currentUser?.outlet_id ?? "")}>
+                  {currentUser?.outlet?.name ||
+                    `Outlet ID ${currentUser?.outlet_id ?? "-"}`}
+                </option>
+              )}
+            </select>
+
+            {errors.outlet_id && (
+              <p className="mt-1 text-sm text-red-500">{errors.outlet_id[0]}</p>
+            )}
+          </div>
+
           {/* NAMA */}
           <div>
             <label className="mb-2 block text-sm font-semibold text-gray-700">
@@ -214,7 +347,7 @@ export default function ProductEdit() {
             >
               <option value="">Pilih kategori</option>
 
-              {categories.map((cat) => {
+              {filteredCategories.map((cat) => {
                 const categoryId = cat.category_id ?? cat.id;
                 const categoryName = cat.category ?? cat.name;
 

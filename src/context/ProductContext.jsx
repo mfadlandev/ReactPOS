@@ -17,6 +17,10 @@ export const ProductProvider = ({ children }) => {
     keyword: "",
   });
 
+  // =========================
+  // PRODUCT
+  // =========================
+
   // GET PRODUCTS
   const getProducts = async ({
     page = 1,
@@ -51,13 +55,13 @@ export const ProductProvider = ({ children }) => {
   const products = productResponse?.data ?? [];
   const pagination = productResponse?.meta;
 
-  // SHOW PRODUCT DETAIL
+  // GET PRODUCT DETAIL
   const getProductById = async (id) => {
     const res = await apiClient.get(`/products/${id}`);
     return res.data.data;
   };
 
-  // STORE PRODUCT
+  // ADD PRODUCT
   const addProduct = async (formData) => {
     try {
       const response = await apiClient.post("/products", formData, {
@@ -77,18 +81,6 @@ export const ProductProvider = ({ children }) => {
     }
   };
 
-  // GET OUTLETS
-  const getOutlets = async () => {
-    const response = await apiClient.get("/outlets");
-    return response.data.data ?? response.data;
-  };
-
-  // GET CURRENT USER
-  const getCurrentUser = async () => {
-    const response = await apiClient.get("/user");
-    return response.data;
-  };
-
   // UPDATE PRODUCT
   const updateProduct = async (id, formData) => {
     try {
@@ -99,7 +91,7 @@ export const ProductProvider = ({ children }) => {
           headers: {
             "Content-Type": "multipart/form-data",
           },
-        },
+        }
       );
 
       queryClient.invalidateQueries({
@@ -115,8 +107,9 @@ export const ProductProvider = ({ children }) => {
 
   // DELETE PRODUCT
   const deleteProduct = useMutation({
-    mutationFn: async (id) =>
-      await apiClient.delete(`/products/${id}`),
+    mutationFn: async (id) => {
+      return await apiClient.delete(`/products/${id}`);
+    },
 
     onSuccess: () => {
       queryClient.invalidateQueries({
@@ -125,10 +118,101 @@ export const ProductProvider = ({ children }) => {
     },
   });
 
+  // =========================
+  // CATEGORY
+  // =========================
+
   // GET CATEGORIES
   const getCategories = async () => {
     const res = await apiClient.get("/categories");
-    return res.data;
+
+    // Jika response Laravel berbentuk { data: [...] }
+    // maka ambil array di dalam data.
+    return res.data.data ?? res.data;
+  };
+
+  // ADD CATEGORY
+  const addCategory = async (formData) => {
+    try {
+      const response = await apiClient.post(
+        "/categories",
+        formData
+      );
+
+      queryClient.invalidateQueries({
+        queryKey: ["categories"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["products"],
+      });
+
+      return response;
+    } catch (error) {
+      console.log("Gagal saat menambahkan kategori");
+      throw error;
+    }
+  };
+
+  // UPDATE CATEGORY
+  const updateCategory = async (id, formData) => {
+    try {
+      const response = await apiClient.put(
+        `/categories/${id}`,
+        formData
+      );
+
+      queryClient.invalidateQueries({
+        queryKey: ["categories"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["products"],
+      });
+
+      return response;
+    } catch (error) {
+      console.log("Gagal saat update kategori");
+      throw error;
+    }
+  };
+
+  // DELETE CATEGORY
+  const deleteCategory = async (id) => {
+    try {
+      const response = await apiClient.delete(
+        `/categories/${id}`
+      );
+
+      queryClient.invalidateQueries({
+        queryKey: ["categories"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["products"],
+      });
+
+      return response;
+    } catch (error) {
+      console.log("Gagal saat menghapus kategori");
+      throw error;
+    }
+  };
+
+  // =========================
+  // OUTLET & USER
+  // =========================
+
+  // GET OUTLETS
+  const getOutlets = async () => {
+    const response = await apiClient.get("/outlets");
+    return response.data.data ?? response.data;
+  };
+
+  // GET CURRENT USER
+  const getCurrentUser = async () => {
+    const response = await apiClient.get("/user");
+    return response.data;
   };
 
   return (
@@ -149,6 +233,9 @@ export const ProductProvider = ({ children }) => {
 
         // CATEGORY
         getCategories,
+        addCategory,
+        updateCategory,
+        deleteCategory,
 
         // OUTLET & USER
         getOutlets,

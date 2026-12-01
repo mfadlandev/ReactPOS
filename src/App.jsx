@@ -4,11 +4,11 @@ import KasirPages from "./pages/kasir/KasirPage";
 import AdminLayout from "./layouts/AdminLayout";
 import AdminDashboard from "./pages/adminpages/AdminDashboard";
 import AboutPage from "./pages/adminpages/AboutPage";
-import KategoriPage from "./pages/adminpages/KategoriPage";
-import ProdukPage from "./pages/adminpages/ProdukPage";
-import TransaksiPage from "./pages/adminpages/TransaksiPage";
-import ProductForm from "./pages/adminpages/ProductForm";
-import ProductEdit from "./pages/adminpages/ProductEdit";
+import KategoriPage from "./pages/adminpages/menuKategori/KategoriPage";
+import ProdukPage from "./pages/adminpages/menuProduk/ProdukPage";
+import TransaksiPage from "./pages/adminpages/menuTransaksi/TransaksiPage";
+import ProductForm from "./pages/adminpages/menuProduk/ProductForm";
+import ProductEdit from "./pages/adminpages/menuProduk/ProductEdit";
 import LoginPage from "./pages/LoginPage";
 import LogoutPage from "./pages/LogoutPage";
 

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { useProducts } from "../../context/ProductContext";
+import { useProducts } from "../../../context/ProductContext";
 import toast from "react-hot-toast";
 
 export default function AdminDashboard() {
@@ -260,15 +260,11 @@ export default function AdminDashboard() {
             <thead className="bg-gray-50 text-gray-500">
               <tr>
                 <th className="px-5 py-4 font-semibold">#</th>
-
                 <th className="px-5 py-4 font-semibold">Produk</th>
-
                 <th className="px-5 py-4 font-semibold">Kategori</th>
-
+                <th className="px-5 py-4 font-semibold">Outlet</th>
                 <th className="px-5 py-4 font-semibold">Harga</th>
-
                 <th className="px-5 py-4 font-semibold">Stok</th>
-
                 <th className="px-5 py-4 font-semibold text-center">Aksi</th>
               </tr>
             </thead>
@@ -299,10 +295,6 @@ export default function AdminDashboard() {
                           <p className="font-semibold text-gray-800">
                             {p.name}
                           </p>
-
-                          <p className="text-xs text-gray-400 mt-1">
-                            {p.outlet?.name?? "Nama outlet tidak tersedia"}
-                          </p>
                         </div>
                       </div>
                     </td>
@@ -311,6 +303,15 @@ export default function AdminDashboard() {
                     <td className="px-5 py-4">
                       <span className="inline-flex bg-purple-50 text-purple-600 px-3 py-1 rounded-lg text-xs font-semibold">
                         {p.category?.category ?? p.category?.name ?? "-"}
+                      </span>
+                    </td>
+
+                    {/* OUTLET */}
+                    <td className="px-5 py-4">
+                      <span className="inline-flex whitespace-nowrap rounded-lg bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-600">
+                        {p.outlet?.name ??
+                          p.outlet_name ??
+                          `Outlet ID ${p.outlet_id ?? "-"}`}
                       </span>
                     </td>
 
