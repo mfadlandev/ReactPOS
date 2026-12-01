@@ -74,10 +74,6 @@ export default function KategoriPage() {
             <p className="text-sm font-medium text-gray-500">
               Total Kategori
             </p>
-
-            <div className="rounded-xl bg-purple-50 px-3 py-2 text-sm font-bold text-purple-600">
-              CAT
-            </div>
           </div>
 
           <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
@@ -95,10 +91,6 @@ export default function KategoriPage() {
             <p className="text-sm font-medium text-gray-500">
               Kategori Ditampilkan
             </p>
-
-            <div className="rounded-xl bg-green-50 px-3 py-2 text-sm font-bold text-green-600">
-              DATA
-            </div>
           </div>
 
           <h2 className="mt-4 text-2xl font-extrabold text-gray-800">

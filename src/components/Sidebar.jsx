@@ -35,21 +35,21 @@ export default function Sidebar({ sidebarOpen }) {
           </Link>
 
           <Link
-            to="/Admin/Kategori"
+            to="/admin/kategori"
             className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium text-gray-600 transition duration-200"
           >
             Kategori
           </Link>
 
           <Link
-            to="/Admin/Produk"
+            to="/admin/produk"
             className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium text-gray-600 transition duration-200"
           >
             Produk
           </Link>
 
           <Link
-            to="/Admin/Transaksi"
+            to="/admin/transaksi"
             className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium text-gray-600 transition duration-200"
           >
             Transaksi

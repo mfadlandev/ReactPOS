@@ -1,199 +1,347 @@
 import { useState, useEffect } from "react";
-import { useProducts } from "../..//context/ProductContext";
+import { useProducts } from "../../context/ProductContext";
 import toast from "react-hot-toast";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-// nama class ProductEdit
+
 export default function ProductEdit() {
-  const { getCategories } = useProducts();
   const { id } = useParams();
-  const { data: categories = [] } = useQuery({
+  const navigate = useNavigate();
+
+  const { getCategories, getProductById, updateProduct } = useProducts();
+
+  // GET CATEGORIES
+  const { data: categories = [], isLoading: loadingCategories } = useQuery({
     queryKey: ["categories"],
     queryFn: getCategories,
   });
-  // ambil fungsi updateProduct dari context
-  const { updateProduct, getProductById } = useProducts();
-  //mengosongkan state formData dan errors
+
+  // FORM DATA
   const [formData, setFormData] = useState({
     name: "",
     price: "",
     stock: "",
-    category_id: 1,
+    category_id: "",
     description: "",
     img: null,
   });
-  // mengosongkan state errors
+
+  const [currentImage, setCurrentImage] = useState(null);
   const [errors, setErrors] = useState({});
-  // gunakan useNavigate untuk navigasi setelah submit
-  const navigate = useNavigate();
-  // Ambil data produk berdasarkan ID
+  const [isSaving, setIsSaving] = useState(false);
+  const [isLoadingProduct, setIsLoadingProduct] = useState(true);
+
+  // GET PRODUCT DETAIL
   useEffect(() => {
     const fetchProduct = async () => {
       try {
+        setIsLoadingProduct(true);
+
         const res = await getProductById(id);
+
         setFormData({
-          name: res.name || "",
-          price: res.price || "",
-          stock: res.stock || "",
-          description: res.description || "",
-          category_id: res.category_id || 1,
-          img: res.img_url || null,
+          name: res.name ?? "",
+          price: res.price ?? "",
+          stock: res.stock ?? "",
+          description: res.description ?? "",
+          category_id: String(
+            res.category_id ??
+              res.category?.id ??
+              res.category?.category_id ??
+              "",
+          ),
+          img: null,
         });
-      } catch (err) {
-        toast.error("Gagal memuat data produk.", err);
+
+        setCurrentImage(res.img_url ?? null);
+      } catch (error) {
+        console.error(error);
+        toast.error("Gagal memuat data produk.");
+      } finally {
+        setIsLoadingProduct(false);
       }
     };
+
     fetchProduct();
   }, [id, getProductById]);
-  // fungsi untuk menangani perubahan input, dan memperbarui formData
+
+  // HANDLE INPUT
   const handleChange = (e) => {
     const { name, value, files } = e.target;
-    setFormData({
-      ...formData,
-      [name]: files ? files[0] : value,
-    });
+
+    if (name === "img") {
+      const file = files?.[0];
+
+      if (file) {
+        setFormData((prev) => ({
+          ...prev,
+          img: file,
+        }));
+
+        setCurrentImage(URL.createObjectURL(file));
+      }
+
+      return;
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
-  // fungsi untuk menangani submit form
+
+  // HANDLE SUBMIT
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     setErrors({});
+    setIsSaving(true);
+
     const data = new FormData();
-    Object.entries(formData).forEach(([key, value]) => {
-      data.append(key, value);
-    });
+
+    data.append("name", formData.name);
+    data.append("price", formData.price);
+    data.append("stock", formData.stock);
+    data.append("category_id", formData.category_id);
+    data.append("description", formData.description ?? "");
+
+    // Kirim gambar hanya jika user memilih gambar baru
+    if (formData.img instanceof File) {
+      data.append("img", formData.img);
+    }
+
     try {
-      console.log("Updating product with ID:", id);
-      // panggil addProduct dan menyimpan response
       const response = await updateProduct(id, data);
+
       if (response.status === 200) {
         toast.success("Produk berhasil diperbarui!");
-        navigate("/admin");
+        navigate("/Admin/produk");
       }
     } catch (error) {
-      //menangkap
+      console.error(error);
+
       if (error.response?.status === 422) {
-        setErrors(error.response.data.errors);
-        toast.error("⚠ Periksa kembali data yang dimasukkan.");
+        setErrors(error.response.data.errors ?? {});
+        toast.error("Periksa kembali data yang dimasukkan.");
       } else {
-        toast.error("❌ Gagal menyimpan produk.");
+        toast.error(
+          error.response?.data?.message ?? "Gagal memperbarui produk.",
+        );
       }
+    } finally {
+      setIsSaving(false);
     }
   };
+
+  const inputClass = (field) =>
+    `w-full rounded-xl border bg-gray-50 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 ${
+      errors[field] ? "border-red-400" : "border-gray-200"
+    }`;
+
+  // LOADING
+  if (isLoadingProduct || loadingCategories) {
+    return (
+      <div className="rounded-2xl bg-white p-8 shadow-sm">
+        <p className="text-sm text-gray-500">Memuat data produk...</p>
+      </div>
+    );
+  }
+
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="max-w-md mx-auto bg-white shadow-md rounded-2xl p-6 space-y-4"
-    >
-      <h2 className="text-xl font-semibold text-gray-700 mb-4 border-b pb-2">
-        Tambah Produk
-      </h2>
-      <div className="flex flex-col">
-        <label className="text-sm font-medium text-gray-600 mb-1">
-          Nama Produk
-        </label>
-        <input
-          name="name"
-          placeholder="Nama Produk"
-          onChange={handleChange}
-          value={formData.name}
-          className={`border rounded-md p-2 w-full ${
-            errors.name ? "border-red-500" : ""
-          }`}
-        />
-        {errors.name && (
-          <p className="text-red-500 text-sm mt-1">{errors.name[0]}</p>
-        )}
-      </div>
-      <div className="flex flex-col">
-        <label className="text-sm font-medium text-gray-600 mb-1">
-          Pilih Kategori
-        </label>
-        <select
-          name="category_id"
-          onChange={handleChange}
-          value={formData.category_id}
-          className="border rounded-md p-2 w-full"
+    <div className="space-y-6">
+      {/* HEADER */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-extrabold text-gray-800">Edit Produk</h1>
+
+          <p className="mt-1 text-sm text-gray-400">
+            Perbarui informasi produk.
+          </p>
+        </div>
+
+        <Link
+          to="/Admin/produk"
+          className="rounded-xl border border-gray-200 bg-white px-5 py-3 text-center text-sm font-semibold text-gray-600 transition hover:bg-gray-100"
         >
-          <option value="">-- Pilih Kategori --</option>
-          {categories.map((cat) => (
-            <option key={cat.category_id} value={cat.category_id}>
-              {cat.category}
-            </option>
-          ))}
-        </select>
-        {errors.category_id && (
-          <p className="text-red-500 text-sm mt-1">{errors.category_id[0]}</p>
-        )}
+          ← Kembali ke Produk
+        </Link>
       </div>
-      <div className="flex flex-col">
-        <label className="text-sm font-medium text-gray-600 mb-1">Harga</label>
-        <input
-          name="price"
-          type="number"
-          placeholder="Harga Produk"
-          onChange={handleChange}
-          value={formData.price}
-          className={`border rounded-md p-2 w-full ${
-            errors.price ? "border-red-500" : ""
-          }`}
-        />
-        {errors.price && (
-          <p className="text-red-500 text-sm mt-1">{errors.price[0]}</p>
-        )}
-      </div>
-      <div className="flex flex-col">
-        <label className="text-sm font-medium text-gray-600 mb-1">Stok</label>
-        <input
-          name="stock"
-          type="number"
-          placeholder="Jumlah Stok"
-          onChange={handleChange}
-          value={formData.stock}
-          className={`border rounded-md p-2 w-full ${
-            errors.stock ? "border-red-500" : ""
-          }`}
-        />
-        {errors.stock && (
-          <p className="text-red-500 text-sm mt-1">{errors.stock[0]}</p>
-        )}
-      </div>
-      <div className="flex flex-col">
-        <label className="text-sm font-medium text-gray-600 mb-1">
-          Deskripsi
-        </label>
-        <textarea
-          name="description"
-          placeholder="Tuliskan deskripsi produk"
-          onChange={handleChange}
-          value={formData.description}
-          rows="3"
-          className="border border-gray-300 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
-        />
-      </div>
-      <div className="flex flex-col">
-        <img src={formData.img} alt="Preview" className="mt-2" />
-      </div>
-      <div className="flex flex-col">
-        <label className="text-sm font-medium text-gray-600 mb-1">
-          Gambar Produk
-        </label>
-        <input
-          name="img"
-          type="file"
-          accept="image/*"
-          onChange={handleChange}
-          className="border border-gray-300 rounded-lg p-2 bg-gray-50 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-100 file:text-blue-600 hover:file:bg-blue-200"
-        />
-        {errors.img && (
-          <p className="text-red-500 text-sm mt-1">{errors.img[0]}</p>
-        )}
-      </div>
-      <button
-        type="submit"
-        className="w-full cursor-pointer bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg transition duration-200"
+
+      {/* FORM */}
+      <form
+        onSubmit={handleSubmit}
+        className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm"
       >
-        Simpan Produk
-      </button>
-    </form>
+        <div className="border-b border-gray-100 p-5">
+          <h2 className="font-bold text-gray-800">Informasi Produk</h2>
+
+          <p className="mt-1 text-sm text-gray-400">
+            Pastikan informasi produk sudah benar.
+          </p>
+        </div>
+
+        <div className="space-y-5 p-5">
+          {/* NAMA */}
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-gray-700">
+              Nama Produk
+            </label>
+
+            <input
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
+              placeholder="Nama produk"
+              className={inputClass("name")}
+            />
+
+            {errors.name && (
+              <p className="mt-1 text-sm text-red-500">{errors.name[0]}</p>
+            )}
+          </div>
+
+          {/* KATEGORI */}
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-gray-700">
+              Kategori
+            </label>
+
+            <select
+              name="category_id"
+              value={formData.category_id}
+              onChange={handleChange}
+              className={inputClass("category_id")}
+            >
+              <option value="">Pilih kategori</option>
+
+              {categories.map((cat) => {
+                const categoryId = cat.category_id ?? cat.id;
+                const categoryName = cat.category ?? cat.name;
+
+                return (
+                  <option key={categoryId} value={String(categoryId)}>
+                    {categoryName}
+                  </option>
+                );
+              })}
+            </select>
+
+            {errors.category_id && (
+              <p className="mt-1 text-sm text-red-500">
+                {errors.category_id[0]}
+              </p>
+            )}
+          </div>
+
+          {/* HARGA DAN STOK */}
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-gray-700">
+                Harga
+              </label>
+
+              <input
+                name="price"
+                type="number"
+                min="0"
+                value={formData.price}
+                onChange={handleChange}
+                placeholder="Harga produk"
+                className={inputClass("price")}
+              />
+
+              {errors.price && (
+                <p className="mt-1 text-sm text-red-500">{errors.price[0]}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-gray-700">
+                Stok
+              </label>
+
+              <input
+                name="stock"
+                type="number"
+                min="0"
+                value={formData.stock}
+                onChange={handleChange}
+                placeholder="Jumlah stok"
+                className={inputClass("stock")}
+              />
+
+              {errors.stock && (
+                <p className="mt-1 text-sm text-red-500">{errors.stock[0]}</p>
+              )}
+            </div>
+          </div>
+
+          {/* DESKRIPSI */}
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-gray-700">
+              Deskripsi
+            </label>
+
+            <textarea
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              placeholder="Deskripsi produk..."
+              rows={4}
+              className={`${inputClass("description")} resize-none`}
+            />
+          </div>
+
+          {/* GAMBAR */}
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-gray-700">
+              Gambar Produk
+            </label>
+
+            {currentImage && (
+              <img
+                src={currentImage}
+                alt="Preview produk"
+                className="mb-4 h-40 w-40 rounded-xl border border-gray-200 object-cover"
+              />
+            )}
+
+            <input
+              name="img"
+              type="file"
+              accept="image/*"
+              onChange={handleChange}
+              className="block w-full rounded-xl border border-gray-200 bg-gray-50 p-3 text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-semibold file:text-blue-600 hover:file:bg-blue-100"
+            />
+
+            <p className="mt-2 text-xs text-gray-400">
+              Kosongkan jika tidak ingin mengganti gambar.
+            </p>
+
+            {errors.img && (
+              <p className="mt-1 text-sm text-red-500">{errors.img[0]}</p>
+            )}
+          </div>
+        </div>
+
+        {/* BUTTON */}
+        <div className="flex flex-col-reverse gap-3 border-t border-gray-100 bg-gray-50 p-5 sm:flex-row sm:justify-end">
+          <Link
+            to="/Admin/produk"
+            className="rounded-xl border border-gray-200 bg-white px-6 py-3 text-center text-sm font-semibold text-gray-600 transition hover:bg-gray-100"
+          >
+            Batal
+          </Link>
+
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isSaving ? "Menyimpan..." : "Simpan Perubahan"}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }

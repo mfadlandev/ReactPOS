@@ -50,6 +50,7 @@ export default function AdminDashboard() {
   };
 
   // DELETE PRODUCT
+
   const handleDelete = async (id) => {
     const confirmDelete = window.confirm(
       "Apakah kamu yakin ingin menghapus produk ini?",
@@ -59,9 +60,16 @@ export default function AdminDashboard() {
 
     try {
       await deleteProduct.mutateAsync(id);
+
       toast.success("Produk berhasil dihapus");
-    } catch {
-      toast.error("Terjadi kesalahan saat menghapus produk");
+    } catch (error) {
+      console.error("DELETE PRODUCT ERROR:", error.response?.data);
+
+      const message =
+        error.response?.data?.message ||
+        "Terjadi kesalahan saat menghapus produk";
+
+      toast.error(message);
     }
   };
 
@@ -118,10 +126,6 @@ export default function AdminDashboard() {
         <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-gray-500">Total Produk</p>
-
-            <div className="bg-blue-50 text-blue-600 rounded-xl px-3 py-2 text-sm font-bold">
-              PROD
-            </div>
           </div>
 
           <h2 className="text-2xl font-extrabold text-gray-800 mt-4">
@@ -135,10 +139,6 @@ export default function AdminDashboard() {
         <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-gray-500">Total Kategori</p>
-
-            <div className="bg-purple-50 text-purple-600 rounded-xl px-3 py-2 text-sm font-bold">
-              CAT
-            </div>
           </div>
 
           <h2 className="text-2xl font-extrabold text-gray-800 mt-4">
@@ -154,10 +154,6 @@ export default function AdminDashboard() {
             <p className="text-sm font-medium text-gray-500">
               Produk Ditampilkan
             </p>
-
-            <div className="bg-green-50 text-green-600 rounded-xl px-3 py-2 text-sm font-bold">
-              PAGE
-            </div>
           </div>
 
           <h2 className="text-2xl font-extrabold text-gray-800 mt-4">
@@ -305,7 +301,7 @@ export default function AdminDashboard() {
                           </p>
 
                           <p className="text-xs text-gray-400 mt-1">
-                            ID: {productId}
+                            {p.outlet?.name?? "Nama outlet tidak tersedia"}
                           </p>
                         </div>
                       </div>

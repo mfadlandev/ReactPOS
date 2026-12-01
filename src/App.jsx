@@ -29,9 +29,9 @@ export default function App() {
           <Route path="add-product" element={<ProductForm />} />
           <Route path="edit-product/:id" element={<ProductEdit />} />
           <Route path="about" element={<AboutPage />} />
-          <Route path="Kategori" element={<KategoriPage />} />
-          <Route path="Produk" element={<ProdukPage />} />
-          <Route path="Transaksi" element={<TransaksiPage />} />
+          <Route path="kategori" element={<KategoriPage />} />
+          <Route path="produk" element={<ProdukPage />} />
+          <Route path="transaksi" element={<TransaksiPage />} />
         </Route>
       </Routes>
     </>

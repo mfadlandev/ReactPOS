@@ -1,4 +1,3 @@
-
 const summaryCards = [
   {
     title: "Total Penjualan",
@@ -89,12 +88,6 @@ export default function AdminDashboard() {
               <p className="text-sm font-medium text-gray-500">
                 {card.title}
               </p>
-
-              <div
-                className={`${card.bg} ${card.color} rounded-xl px-3 py-2 text-xs font-bold`}
-              >
-                POS
-              </div>
             </div>
 
             <h3 className="text-2xl font-extrabold text-gray-800 mt-4">
