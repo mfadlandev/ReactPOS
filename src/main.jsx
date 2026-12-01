@@ -9,6 +9,7 @@ import { Toaster } from "react-hot-toast";
 import { ProductProvider } from "./context/ProductContext.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { CategoryProvider } from "./context/CategoryContext.jsx";
+import { TransactionProvider } from "./context/TransactionContext";
 
 const queryClient = new QueryClient();
 createRoot(document.getElementById("root")).render(
@@ -17,12 +18,14 @@ createRoot(document.getElementById("root")).render(
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <ProductProvider>
-            <CategoryProvider>
-              <CartProvider>
-                <App />
-                <Toaster position="top-right" reverseOrder={false} />
-              </CartProvider>
-            </CategoryProvider>
+            <TransactionProvider>
+              <CategoryProvider>
+                <CartProvider>
+                  <App />
+                  <Toaster position="top-right" reverseOrder={false} />
+                </CartProvider>
+              </CategoryProvider>
+            </TransactionProvider>
           </ProductProvider>
         </AuthProvider>
       </QueryClientProvider>
