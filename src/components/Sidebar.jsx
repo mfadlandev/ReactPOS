@@ -54,6 +54,13 @@ export default function Sidebar({ sidebarOpen }) {
           >
             Transaksi
           </Link>
+
+          <Link
+            to="/admin"
+            className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium text-gray-600 transition duration-200"
+          >
+            Account Outlet
+          </Link>
         </div>
       </nav>
     </div>

@@ -11,6 +11,7 @@ import KategoriEdit from "./pages/adminpages/menuKategori/KategoriEdit";
 import ProductEdit from "./pages/adminpages/menuProduk/ProductEdit";
 import LoginPage from "./pages/LoginPage";
 import TransaksiPage from "./pages/adminpages/menuTransaksi/TransaksiPage";
+import TransaksiDetail from "./pages/adminpages/menuTransaksi/TransaksiDetail";
 import LogoutPage from "./pages/LogoutPage";
 
 export default function App() {
@@ -37,7 +38,10 @@ export default function App() {
           <Route path="kategori" element={<KategoriPage />} />
           <Route path="/admin/add-category" element={<KategoriForm />} />
           <Route path="/admin/edit-category/:id" element={<KategoriEdit />} />
+
+          {/* transaksi */}
           <Route path="transaksi" element={<TransaksiPage />} />
+          <Route path="/admin/detail-transaction/:id" element={<TransaksiDetail />} />
         </Route>
       </Routes>
     </>
