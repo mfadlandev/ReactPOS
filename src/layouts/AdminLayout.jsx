@@ -1,4 +1,4 @@
-import { Outlet, Navigate, Link } from "react-router-dom";
+import { Outlet, Navigate } from "react-router-dom";
 import Sidebar from "../components/Sidebar";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
@@ -16,7 +16,7 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="flex min-h-screen bg-gray-100">
+    <div className="h-screen overflow-hidden bg-gray-100">
       {/* Sidebar */}
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
@@ -29,26 +29,11 @@ export default function AdminLayout() {
       )}
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col p-3 md:p-5">
+      <div className="h-full min-w-0 flex flex-col p-3 md:p-5 md:ml-64 overflow-y-auto">
         {/* Header */}
-        <header className="bg-white rounded-3xl shadow-sm border border-gray-100 px-5 py-4 flex items-center justify-between mb-5">
-          <div>
-            <h1 className="text-xl font-bold text-gray-800">Admin Dashboard</h1>
-
-            <p className="text-sm text-gray-400">
-              Selamat datang di POS Multi Outlet
-            </p>
-          </div>
 
           {/* Bagian kanan header */}
           <div className="flex items-center gap-3">
-            {/* Kembali ke kasir */}
-            <Link
-              to="/"
-              className="px-4 py-3 rounded-xl bg-gray-900 text-white text-sm font-semibold hover:bg-gray-700 transition duration-200 shadow-sm"
-            >
-              Kembali ke Kasir
-            </Link>
 
             {/* Mobile button */}
             <button
@@ -58,10 +43,9 @@ export default function AdminLayout() {
               ☰
             </button>
           </div>
-        </header>
 
-        {/* Page Content */}
-        <main className="flex-1 bg-white rounded-3xl shadow-sm border border-gray-100 p-5 md:p-7 overflow-y-auto">
+        {/* Page Content - hanya bagian ini yang scroll */}
+        <main className="flex-1 bg-white rounded-3xl shadow-sm border border-gray-100 p-5 md:p-7">
           <Outlet />
         </main>
       </div>
