@@ -1,4 +1,3 @@
-
 import CardProduk from "../../components/CardProduk";
 import Navbar from "../../components/Navbar";
 import Search from "../../components/Search";
@@ -81,7 +80,7 @@ export default function MenuKiri() {
   return (
     <>
       {/* Menu sebelah kiri */}
-      <div className="w-full bg-white rounded-3xl h-218 shadow-xl border border-black/30 p-5 flex flex-col">
+      <div className="w-full bg-white rounded-3xl min-h-screen shadow-xl border border-black/30 p-5 flex flex-col">
         {/* Navbar kategori */}
         <div className="flex flex-wrap gap-2 rounded-3xl shadow-xl border border-black/20 p-3 shrink-0">
           <Navbar
