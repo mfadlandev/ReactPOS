@@ -14,6 +14,9 @@ export default function KategoriPage() {
   const [keyword, setKeyword] = useState("");
   const [selectedOutlet, setSelectedOutlet] = useState("");
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const perPage = 8;
+
   // Ambil data user yang sedang login
   const { data: userResponse, isLoading: loadingUser } = useQuery({
     queryKey: ["currentUser"],
@@ -80,10 +83,23 @@ export default function KategoriPage() {
     return matchKeyword && matchOutlet;
   });
 
+  // PAGINATION
+  const totalData = filteredCategories.length;
+  const totalPages = Math.ceil(totalData / perPage);
+
+  // Halaman yang digunakan, disesuaikan dengan jumlah halaman
+  const safeCurrentPage = Math.min(currentPage, Math.max(totalPages, 1));
+
+  const paginatedCategories = filteredCategories.slice(
+    (safeCurrentPage - 1) * perPage,
+    safeCurrentPage * perPage,
+  );
+
   // RESET SEARCH DAN FILTER
   const handleReset = () => {
     setKeyword("");
     setSelectedOutlet("");
+    setCurrentPage(1);
   };
 
   // HAPUS KATEGORI
@@ -194,7 +210,10 @@ export default function KategoriPage() {
             <input
               type="text"
               value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
+              onChange={(e) => {
+                setKeyword(e.target.value);
+                setCurrentPage(1);
+              }}
               placeholder="Cari nama kategori..."
               className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
             />
@@ -205,7 +224,10 @@ export default function KategoriPage() {
             <div className="w-full lg:w-64">
               <select
                 value={selectedOutlet}
-                onChange={(e) => setSelectedOutlet(e.target.value)}
+                onChange={(e) => {
+                  setSelectedOutlet(e.target.value);
+                  setCurrentPage(1);
+                }}
                 disabled={errorOutlets}
                 className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-gray-100"
               >
@@ -274,20 +296,25 @@ export default function KategoriPage() {
             </thead>
 
             <tbody className="divide-y divide-gray-100">
-              {filteredCategories.map((cat, index) => {
+              {paginatedCategories.map((cat, index) => {
                 const categoryId = cat.category_id ?? cat.id;
                 const categoryName = cat.category ?? cat.name;
 
                 return (
                   <tr key={categoryId} className="transition hover:bg-gray-50">
-                    <td className="px-5 py-4 text-gray-400">{index + 1}</td>
+                    {/* Nomor */}
+                    <td className="px-5 py-4 text-gray-400">
+                      {(currentPage - 1) * perPage + index + 1}
+                    </td>
 
+                    {/* Nama Kategori */}
                     <td className="px-5 py-4">
                       <p className="font-semibold text-gray-800">
                         {categoryName}
                       </p>
                     </td>
 
+                    {/* Outlet */}
                     {isAdminPusat && (
                       <td className="px-5 py-4">
                         <span className="rounded-lg bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-600">
@@ -342,22 +369,43 @@ export default function KategoriPage() {
         </div>
 
         {/* FOOTER */}
-        <div className="flex items-center justify-between border-t border-gray-100 p-5">
+        {/* FOOTER DAN PAGINATION */}
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-gray-100 p-5">
           <p className="text-sm text-gray-400">
             Menampilkan{" "}
             <span className="font-semibold text-gray-700">
-              {filteredCategories.length}
+              {totalData === 0 ? 0 : (currentPage - 1) * perPage + 1}
+            </span>{" "}
+            sampai{" "}
+            <span className="font-semibold text-gray-700">
+              {Math.min(currentPage * perPage, totalData)}
             </span>{" "}
             dari{" "}
-            <span className="font-semibold text-gray-700">
-              {categoryList.length}
-            </span>{" "}
+            <span className="font-semibold text-gray-700">{totalData}</span>{" "}
             kategori
           </p>
 
-          <span className="rounded-lg bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-600">
-            Kategori Produk
-          </span>
+          <div className="flex items-center gap-3">
+            <button
+              disabled={currentPage <= 1}
+              onClick={() => setCurrentPage((prev) => prev - 1)}
+              className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition"
+            >
+              Sebelumnya
+            </button>
+
+            <span className="text-sm font-semibold text-gray-700">
+              {currentPage} / {Math.max(totalPages, 1)}
+            </span>
+
+            <button
+              disabled={currentPage >= totalPages || totalPages === 0}
+              onClick={() => setCurrentPage((prev) => prev + 1)}
+              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition"
+            >
+              Berikutnya
+            </button>
+          </div>
         </div>
       </div>
     </div>

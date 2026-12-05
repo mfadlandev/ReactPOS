@@ -481,7 +481,7 @@ export default function TransaksiPage() {
             <span className="font-semibold text-gray-700">
               {pagination?.from ?? 0}
             </span>
-            {" - "}
+            {" sampai "}
             <span className="font-semibold text-gray-700">
               {pagination?.to ?? 0}
             </span>

@@ -11,26 +11,29 @@ import { AuthProvider } from "./context/AuthContext.jsx";
 import { CategoryProvider } from "./context/CategoryContext.jsx";
 import { TransactionProvider } from "./context/TransactionContext";
 import { OutletProvider } from "./context/OutletContext";
+import { AccountProvider } from "./context/AccountContext";
 
 const queryClient = new QueryClient();
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <ProductProvider>
-            <TransactionProvider>
-              <CategoryProvider>
-                <CartProvider>
-                  <OutletProvider>
-                    <App />
-                    <Toaster position="top-right" reverseOrder={false} />
-                  </OutletProvider>
-                </CartProvider>
-              </CategoryProvider>
-            </TransactionProvider>
-          </ProductProvider>
-        </AuthProvider>
+        <AccountProvider>
+          <AuthProvider>
+            <ProductProvider>
+              <TransactionProvider>
+                <CategoryProvider>
+                  <CartProvider>
+                    <OutletProvider>
+                      <App />
+                      <Toaster position="top-right" reverseOrder={false} />
+                    </OutletProvider>
+                  </CartProvider>
+                </CategoryProvider>
+              </TransactionProvider>
+            </ProductProvider>
+          </AuthProvider>
+        </AccountProvider>
       </QueryClientProvider>
     </BrowserRouter>
   </StrictMode>,

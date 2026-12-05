@@ -1,7 +1,13 @@
-
 import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export default function Sidebar({ sidebarOpen }) {
+  const { user } = useAuth();
+
+  const roleName = user?.role?.name ?? user?.role;
+
+  const isAdminPusat = roleName === "admin_pusat";
+
   return (
     <div
       className={`
@@ -18,14 +24,11 @@ export default function Sidebar({ sidebarOpen }) {
           POS <span className="text-blue-600">Admin</span>
         </h1>
 
-        <p className="text-xs text-gray-400 mt-1">
-          Multi Outlet Management
-        </p>
+        <p className="text-xs text-gray-400 mt-1">Multi Outlet Management</p>
       </div>
 
-      {/* Menu dan tombol kasir dalam satu container */}
+      {/* Menu */}
       <nav className="flex flex-col flex-1 bg-white rounded-2xl shadow-sm border border-gray-100 p-3">
-        {/* Daftar menu */}
         <div className="flex flex-col gap-2">
           <Link
             to="/admin"
@@ -48,12 +51,15 @@ export default function Sidebar({ sidebarOpen }) {
             Produk
           </Link>
 
-          <Link
-            to="/admin/outlet"
-            className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium text-gray-600 transition duration-200"
-          >
-            Outlet
-          </Link>
+          {/* Khusus admin pusat */}
+          {isAdminPusat && (
+            <Link
+              to="/admin/outlet"
+              className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium text-gray-600 transition duration-200"
+            >
+              Outlet
+            </Link>
+          )}
 
           <Link
             to="/admin/transaksi"
@@ -62,12 +68,15 @@ export default function Sidebar({ sidebarOpen }) {
             Transaksi
           </Link>
 
-          <Link
-            to="/admin/akunOutlet"
-            className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium text-gray-600 transition duration-200"
-          >
-            Akun Outlet
-          </Link>
+          {/* Khusus admin pusat */}
+          {isAdminPusat && (
+            <Link
+              to="/admin/akun"
+              className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium text-gray-600 transition duration-200"
+            >
+              Akun Outlet
+            </Link>
+          )}
         </div>
       </nav>
     </div>

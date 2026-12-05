@@ -70,7 +70,7 @@ export default function OutletEdit() {
 
       toast.success("Outlet berhasil diperbarui");
 
-      navigate("/admin/outlets");
+      navigate("/admin/outlet");
     } catch (error) {
       console.error("UPDATE OUTLET ERROR:", error.response?.data);
 
@@ -101,7 +101,7 @@ export default function OutletEdit() {
         </p>
 
         <Link
-          to="/admin/outlets"
+          to="/admin/outlet"
           className="inline-block mt-4 text-sm font-semibold text-blue-600 hover:text-blue-700"
         >
           Kembali ke daftar outlet
@@ -186,7 +186,7 @@ export default function OutletEdit() {
           {/* BUTTON */}
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-3 p-5 border-t border-gray-100">
             <Link
-              to="/admin/outlets"
+              to="/admin/outlet"
               className="px-5 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-semibold text-center transition"
             >
               Batal
