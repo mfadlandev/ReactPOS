@@ -1,216 +1,292 @@
-const summaryCards = [
-  {
-    title: "Total Penjualan",
-    value: "Rp 12.450.000",
-    description: "+12.5% dari bulan lalu",
-    color: "text-blue-600",
-    bg: "bg-blue-50",
-  },
-  {
-    title: "Total Transaksi",
-    value: "348",
-    description: "Transaksi bulan ini",
-    color: "text-green-600",
-    bg: "bg-green-50",
-  },
-  {
-    title: "Total Produk",
-    value: "126",
-    description: "Produk terdaftar",
-    color: "text-purple-600",
-    bg: "bg-purple-50",
-  },
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useDashboard } from "../../context/DashboardContext";
+import { useAuth } from "../../context/AuthContext";
+
+const chartColors = [
+  "bg-indigo-500",
+  "bg-emerald-500",
+  "bg-amber-500",
+  "bg-purple-500",
+  "bg-pink-500",
+  "bg-cyan-500",
 ];
 
-const salesData = [
-  { month: "Jan", value: 40 },
-  { month: "Feb", value: 65 },
-  { month: "Mar", value: 45 },
-  { month: "Apr", value: 80 },
-  { month: "Mei", value: 55 },
-  { month: "Jun", value: 90 },
-  { month: "Jul", value: 70 },
-  { month: "Agu", value: 85 },
-  { month: "Sep", value: 60 },
-  { month: "Okt", value: 75 },
-  { month: "Nov", value: 95 },
-  { month: "Des", value: 100 },
-];
+const formatRupiah = (value) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value ?? 0);
 
-const recentTransactions = [
-  {
-    id: "TRX-001",
-    cashier: "Andi",
-    total: "Rp 125.000",
-    status: "Selesai",
-  },
-  {
-    id: "TRX-002",
-    cashier: "Budi",
-    total: "Rp 85.000",
-    status: "Selesai",
-  },
-  {
-    id: "TRX-003",
-    cashier: "Sinta",
-    total: "Rp 210.000",
-    status: "Pending",
-  },
-  {
-    id: "TRX-004",
-    cashier: "Dewi",
-    total: "Rp 65.000",
-    status: "Selesai",
-  },
-];
+const getToday = () => {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+};
+
+const getFirstDayOfYear = () => `${new Date().getFullYear()}-01-01`;
 
 export default function AdminDashboard() {
+  const { getDashboardSummary } = useDashboard();
+  const { user } = useAuth();
+
+  const roleName = user?.role?.name ?? user?.role;
+  const isAdminPusat = roleName === "admin_pusat";
+
+  const [startDate, setStartDate] = useState(getFirstDayOfYear());
+  const [endDate, setEndDate] = useState(getToday());
+  const [selectedOutlet, setSelectedOutlet] = useState("");
+
+  const {
+    data: dashboard,
+    isLoading,
+    isError,
+    error,
+    isFetching,
+  } = useQuery({
+    queryKey: ["dashboard-summary", startDate, endDate, selectedOutlet],
+    queryFn: () =>
+      getDashboardSummary({
+        start_date: startDate,
+        end_date: endDate,
+        outlet_id: selectedOutlet,
+      }),
+    enabled: Boolean(startDate && endDate && startDate <= endDate),
+  });
+
+  const summary = dashboard?.summary;
+  const outlets = dashboard?.outlets ?? [];
+  const months = dashboard?.months ?? [];
+  const salesByOutlet = dashboard?.sales_by_outlet ?? [];
+  const recentTransactions = dashboard?.recent_transactions ?? [];
+
+  const maxSales = Math.max(
+    1,
+    ...salesByOutlet.flatMap((outlet) => outlet.monthly_sales.map(Number)),
+  );
+
+  const summaryCards = [
+    {
+      title: "Total Penjualan",
+      value: formatRupiah(summary?.total_sales),
+      description: "Total penjualan sesuai periode",
+    },
+    {
+      title: "Total Transaksi",
+      value: summary?.total_transactions ?? 0,
+      description: "Jumlah transaksi sesuai periode",
+    },
+    {
+      title: "Total Produk",
+      value: summary?.total_products ?? 0,
+      description: "Produk terdaftar pada outlet",
+    },
+  ];
+
+  if (startDate > endDate) {
+    return (
+      <div className="bg-red-50 text-red-600 rounded-xl p-5">
+        Tanggal awal tidak boleh melebihi tanggal akhir.
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="py-20 text-center text-gray-500">Memuat dashboard...</div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="bg-red-50 text-red-600 rounded-xl p-5">
+        Gagal mengambil data dashboard.
+        <p className="text-sm mt-1">
+          {error?.response?.data?.message ?? error?.message}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      {/* Judul Dashboard */}
+      {/* HEADER */}
       <div>
-        <h2 className="text-2xl font-bold text-gray-800">
-          Dashboard
-        </h2>
+        <h2 className="text-2xl font-bold text-gray-800">Dashboard</h2>
         <p className="text-sm text-gray-400 mt-1">
           Ringkasan aktivitas POS Multi Outlet
         </p>
       </div>
 
-      {/* Summary Cards */}
+      {/* SUMMARY */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-        {summaryCards.map((card, index) => (
+        {summaryCards.map((card) => (
           <div
-            key={index}
+            key={card.title}
             className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm hover:shadow-md transition"
           >
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-gray-500">
-                {card.title}
-              </p>
-            </div>
+            <p className="text-sm font-medium text-gray-500">{card.title}</p>
 
             <h3 className="text-2xl font-extrabold text-gray-800 mt-4">
               {card.value}
             </h3>
 
-            <p className="text-xs text-gray-400 mt-2">
-              {card.description}
-            </p>
+            <p className="text-xs text-gray-400 mt-2">{card.description}</p>
           </div>
         ))}
       </div>
 
-      {/* Grafik */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
-        {/* Grafik Penjualan */}
-        <div className="xl:col-span-2 bg-white border border-gray-100 rounded-2xl p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h3 className="font-bold text-gray-800">
-                Grafik Penjualan
-              </h3>
-              <p className="text-sm text-gray-400 mt-1">
-                Penjualan sepanjang tahun
-              </p>
-            </div>
+      {/* SALES PERFORMANCE */}
+      <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm">
+        {/* CHART HEADER */}
+        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 mb-8">
+          <div>
+            <h3 className="font-bold text-gray-800">
+              Performa Penjualan Outlet
+            </h3>
 
-            <select className="border border-gray-200 rounded-xl px-3 py-2 text-sm outline-none">
-              <option>2026</option>
-              <option>2025</option>
-            </select>
+            <p className="text-sm text-gray-400 mt-1">
+              Perbandingan omzet berdasarkan outlet
+            </p>
           </div>
 
-          <div className="flex items-end gap-3 h-64 border-b border-gray-100 pb-2">
-            {salesData.map((item) => (
-              <div
-                key={item.month}
-                className="flex-1 flex flex-col items-center justify-end h-full gap-2"
+          {/* FILTER */}
+          <div className="flex flex-col sm:flex-row gap-3">
+            {/* FILTER OUTLET: ADMIN PUSAT */}
+            {isAdminPusat && (
+              <select
+                value={selectedOutlet}
+                onChange={(e) => setSelectedOutlet(e.target.value)}
+                className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-gray-700 outline-none focus:border-indigo-500"
               >
-                <div
-                  className="w-full max-w-10 bg-blue-500 hover:bg-blue-600 rounded-t-lg transition"
-                  style={{ height: `${item.value}%` }}
-                  title={`${item.month}: ${item.value}%`}
-                />
+                <option value="">Semua Outlet</option>
 
-                <span className="text-xs text-gray-400">
-                  {item.month}
-                </span>
-              </div>
-            ))}
+                {outlets.map((outlet) => (
+                  <option key={outlet.id} value={outlet.id}>
+                    {outlet.name}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {/* FILTER TANGGAL */}
+            <div className="flex items-center gap-2">
+              <input
+                type="date"
+                value={startDate}
+                max={endDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="min-w-0 border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
+              />
+
+              <span className="text-gray-400 text-sm">-</span>
+
+              <input
+                type="date"
+                value={endDate}
+                min={startDate}
+                max={getToday()}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="min-w-0 border border-gray-200 rounded-xl px-3 py-2.5 text-sm outline-none focus:border-indigo-500"
+              />
+            </div>
           </div>
         </div>
 
-        {/* Statistik Transaksi */}
-        <div className="bg-white border border-gray-100 rounded-2xl p-6 shadow-sm">
-          <h3 className="font-bold text-gray-800">
-            Status Transaksi
-          </h3>
+        {/* LEGEND */}
+        <div className="flex flex-wrap gap-5 mb-8">
+          {salesByOutlet.map((outlet, index) => (
+            <div key={outlet.outlet_id} className="flex items-center gap-2">
+              <span
+                className={`w-3 h-3 rounded-sm ${
+                  chartColors[index % chartColors.length]
+                }`}
+              />
 
-          <p className="text-sm text-gray-400 mt-1">
-            Ringkasan transaksi bulan ini
-          </p>
-
-          <div className="flex flex-col gap-5 mt-8">
-            <div>
-              <div className="flex justify-between text-sm mb-2">
-                <span className="text-gray-600">Selesai</span>
-                <span className="font-semibold text-gray-800">
-                  280
-                </span>
-              </div>
-
-              <div className="w-full bg-gray-100 rounded-full h-3">
-                <div className="bg-green-500 h-3 rounded-full w-[80%]" />
-              </div>
+              <span className="text-sm text-gray-600">
+                {outlet.outlet_name}
+              </span>
             </div>
-
-            <div>
-              <div className="flex justify-between text-sm mb-2">
-                <span className="text-gray-600">Pending</span>
-                <span className="font-semibold text-gray-800">
-                  48
-                </span>
-              </div>
-
-              <div className="w-full bg-gray-100 rounded-full h-3">
-                <div className="bg-yellow-400 h-3 rounded-full w-[14%]" />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between text-sm mb-2">
-                <span className="text-gray-600">Dibatalkan</span>
-                <span className="font-semibold text-gray-800">
-                  20
-                </span>
-              </div>
-
-              <div className="w-full bg-gray-100 rounded-full h-3">
-                <div className="bg-red-500 h-3 rounded-full w-[6%]" />
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-8 bg-gray-50 rounded-xl p-4">
-            <p className="text-xs text-gray-400">
-              Total transaksi
-            </p>
-            <p className="text-2xl font-bold text-gray-800 mt-1">
-              348
-            </p>
-          </div>
+          ))}
         </div>
+
+        {/* CHART */}
+        {salesByOutlet.length > 0 && months.length > 0 ? (
+          <div className="overflow-x-auto">
+            <div className="min-w-162.5">
+              {/* Y AXIS + BARS */}
+              <div className="flex h-64">
+                {/* Y AXIS */}
+                <div className="flex flex-col justify-between text-xs text-gray-500 pr-3 pb-7">
+                  {[1, 0.75, 0.5, 0.25, 0].map((ratio) => (
+                    <span key={ratio} className="whitespace-nowrap">
+                      {formatRupiah(maxSales * ratio)}
+                    </span>
+                  ))}
+                </div>
+
+                {/* BAR AREA */}
+                <div className="flex-1 flex items-end border-b border-gray-200">
+                  {months.map((month, monthIndex) => (
+                    <div
+                      key={`${month.year}-${month.month}`}
+                      className="flex-1 h-full flex flex-col justify-end items-center"
+                    >
+                      <div className="flex items-end justify-center gap-1 w-full flex-1">
+                        {salesByOutlet.map((outlet, outletIndex) => {
+                          const value = Number(
+                            outlet.monthly_sales[monthIndex] ?? 0,
+                          );
+
+                          const height = (value / maxSales) * 100;
+
+                          return (
+                            <div
+                              key={outlet.outlet_id}
+                              className="flex-1 max-w-7 h-full flex items-end"
+                            >
+                              <div
+                                className={`w-full rounded-t-md ${
+                                  chartColors[outletIndex % chartColors.length]
+                                }`}
+                                style={{
+                                  height: `${height}%`,
+                                  minHeight: value > 0 ? "3px" : "0",
+                                }}
+                                title={`${outlet.outlet_name}: ${formatRupiah(value)}`}
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <span className="text-xs text-gray-500 mt-3 mb-2 whitespace-nowrap">
+                        {month.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="py-16 text-center text-gray-400 text-sm">
+            Belum ada data penjualan pada periode ini.
+          </div>
+        )}
+
+        {isFetching && (
+          <p className="text-xs text-indigo-500 mt-4">Memperbarui data...</p>
+        )}
       </div>
 
-      {/* Transaksi Terbaru */}
+      {/* RECENT TRANSACTIONS */}
       <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
         <div className="p-6">
-          <h3 className="font-bold text-gray-800">
-            Transaksi Terbaru
-          </h3>
+          <h3 className="font-bold text-gray-800">Transaksi Terbaru</h3>
+
           <p className="text-sm text-gray-400 mt-1">
-            Daftar transaksi terakhir
+            Lima transaksi terakhir sesuai periode
           </p>
         </div>
 
@@ -218,49 +294,44 @@ export default function AdminDashboard() {
           <table className="w-full text-sm text-left">
             <thead className="bg-gray-50 text-gray-500">
               <tr>
-                <th className="px-6 py-4 font-medium">
-                  ID Transaksi
-                </th>
-                <th className="px-6 py-4 font-medium">
-                  Kasir
-                </th>
-                <th className="px-6 py-4 font-medium">
-                  Total
-                </th>
-                <th className="px-6 py-4 font-medium">
-                  Status
-                </th>
+                <th className="px-6 py-4 font-medium">Invoice</th>
+                <th className="px-6 py-4 font-medium">Kasir</th>
+                {isAdminPusat && (
+                  <th className="px-6 py-4 font-medium">Outlet</th>
+                )}
+                <th className="px-6 py-4 font-medium">Total</th>
+                <th className="px-6 py-4 font-medium">Tanggal</th>
               </tr>
             </thead>
 
             <tbody>
               {recentTransactions.map((transaction) => (
                 <tr
-                  key={transaction.id}
+                  key={transaction.transaction_id}
                   className="border-t border-gray-100 hover:bg-gray-50 transition"
                 >
                   <td className="px-6 py-4 font-semibold text-gray-700">
-                    {transaction.id}
+                    {transaction.invoice_number}
                   </td>
 
                   <td className="px-6 py-4 text-gray-600">
                     {transaction.cashier}
                   </td>
 
-                  <td className="px-6 py-4 font-medium text-gray-800">
-                    {transaction.total}
+                  <td className="px-6 py-4 text-gray-600">
+                    {transaction.outlet_name}
                   </td>
 
-                  <td className="px-6 py-4">
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                        transaction.status === "Selesai"
-                          ? "bg-green-100 text-green-700"
-                          : "bg-yellow-100 text-yellow-700"
-                      }`}
-                    >
-                      {transaction.status}
-                    </span>
+                  <td className="px-6 py-4 font-medium text-gray-800">
+                    {Number(transaction.total).toLocaleString("id-ID", {
+                      style: "currency",
+                      currency: "IDR",
+                      maximumFractionDigits: 0,
+                    })}
+                  </td>
+
+                  <td className="px-6 py-4 text-gray-600">
+                    {transaction.payment_method}
                   </td>
                 </tr>
               ))}

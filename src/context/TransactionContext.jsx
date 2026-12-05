@@ -45,20 +45,22 @@ export const TransactionProvider = ({ children }) => {
     return res.data;
   };
 
-  // GET ALL TRANSACTIONS + PAGINATION
-  const {
-    data: transactionResponse,
-    isLoading,
-    isError,
-    isFetching,
-  } = useQuery({
-    queryKey: ["transactions", transactionParams],
-    queryFn: () => getTransactions(transactionParams),
-    placeholderData: (previousData) => previousData,
-  });
+const {
+  data: transactionResponse,
+  isLoading,
+  isError,
+  isFetching,
+} = useQuery({
+  queryKey: ["transactions", transactionParams],
+  queryFn: () => getTransactions(transactionParams),
+  placeholderData: (previousData) => previousData,
+});
 
-  const transactions = transactionResponse?.data ?? [];
-  const pagination = transactionResponse?.meta;
+// Data transaksi
+const transactions = transactionResponse?.data ?? [];
+
+// Laravel paginator langsung menjadi pagination
+const pagination = transactionResponse;
 
   // GET TRANSACTION DETAIL
   const getTransactionById = async (id) => {

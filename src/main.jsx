@@ -8,6 +8,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "react-hot-toast";
 import { ProductProvider } from "./context/ProductContext.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
+import { DashboardProvider } from "./context/DashboardContext";
 import { CategoryProvider } from "./context/CategoryContext.jsx";
 import { TransactionProvider } from "./context/TransactionContext";
 import { OutletProvider } from "./context/OutletContext";
@@ -18,22 +19,24 @@ createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>
       <QueryClientProvider client={queryClient}>
-        <AccountProvider>
-          <AuthProvider>
-            <ProductProvider>
-              <TransactionProvider>
-                <CategoryProvider>
-                  <CartProvider>
-                    <OutletProvider>
-                      <App />
-                      <Toaster position="top-right" reverseOrder={false} />
-                    </OutletProvider>
-                  </CartProvider>
-                </CategoryProvider>
-              </TransactionProvider>
-            </ProductProvider>
-          </AuthProvider>
-        </AccountProvider>
+        <DashboardProvider>
+          <AccountProvider>
+            <AuthProvider>
+              <ProductProvider>
+                <TransactionProvider>
+                  <CategoryProvider>
+                    <CartProvider>
+                      <OutletProvider>
+                        <App />
+                        <Toaster position="top-right" reverseOrder={false} />
+                      </OutletProvider>
+                    </CartProvider>
+                  </CategoryProvider>
+                </TransactionProvider>
+              </ProductProvider>
+            </AuthProvider>
+          </AccountProvider>
+        </DashboardProvider>
       </QueryClientProvider>
     </BrowserRouter>
   </StrictMode>,
