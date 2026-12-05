@@ -5,7 +5,8 @@ export default function Cart() {
   const { cart, tambahCart, kurangCart } = useContext(CartContext);
 
   return (
-    <div className="flex-1 rounded-3xl shadow-xl border border-black/20 p-4 overflow-y-auto">
+    <div className="flex-1 h-screen max-h-screen rounded-3xl shadow-xl border border-black/20 p-4 overflow-y-auto">
+      <div className="max-h-40">
       {cart.length > 0 ? (
         cart.map((item) => (
           <div
@@ -59,6 +60,7 @@ export default function Cart() {
           </p>
         </div>
       )}
+      </div>
     </div>
   );
 }

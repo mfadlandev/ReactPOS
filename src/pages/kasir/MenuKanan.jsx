@@ -13,8 +13,6 @@ export default function MenuKanan() {
 
         <MenuPelanggan tipe={tipe} setTipe={setTipe} />
 
-        {/* <TipeOrder tipe={tipe} setTipe={setTipe} /> */}
-
         <Cart />
 
         <VoucherInput />
