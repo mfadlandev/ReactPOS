@@ -9,6 +9,9 @@ import ProductForm from "./pages/adminpages/menuProduk/ProductForm";
 import KategoriForm from "./pages/adminpages/menuKategori/KategoriForm";
 import KategoriEdit from "./pages/adminpages/menuKategori/KategoriEdit";
 import ProductEdit from "./pages/adminpages/menuProduk/ProductEdit";
+import OutletPage from "./pages/adminpages/menuOutlet/OutletPage";
+import OutletForm from "./pages/adminpages/menuOutlet/OutletForm";
+import OutletEdit from "./pages/adminpages/menuOutlet/OutletEdit";
 import LoginPage from "./pages/LoginPage";
 import TransaksiPage from "./pages/adminpages/menuTransaksi/TransaksiPage";
 import TransaksiDetail from "./pages/adminpages/menuTransaksi/TransaksiDetail";
@@ -39,9 +42,17 @@ export default function App() {
           <Route path="/admin/add-category" element={<KategoriForm />} />
           <Route path="/admin/edit-category/:id" element={<KategoriEdit />} />
 
+          {/* outlet */}
+          <Route path="/admin/outlet" element={<OutletPage />} />
+          <Route path="/admin/add-outlet" element={<OutletForm />} />
+          <Route path="/admin/edit-outlet/:id" element={<OutletEdit />} />
+
           {/* transaksi */}
           <Route path="transaksi" element={<TransaksiPage />} />
-          <Route path="/admin/detail-transaction/:id" element={<TransaksiDetail />} />
+          <Route
+            path="/admin/detail-transaction/:id"
+            element={<TransaksiDetail />}
+          />
         </Route>
       </Routes>
     </>

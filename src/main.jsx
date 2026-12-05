@@ -10,6 +10,7 @@ import { ProductProvider } from "./context/ProductContext.jsx";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import { CategoryProvider } from "./context/CategoryContext.jsx";
 import { TransactionProvider } from "./context/TransactionContext";
+import { OutletProvider } from "./context/OutletContext";
 
 const queryClient = new QueryClient();
 createRoot(document.getElementById("root")).render(
@@ -21,8 +22,10 @@ createRoot(document.getElementById("root")).render(
             <TransactionProvider>
               <CategoryProvider>
                 <CartProvider>
-                  <App />
-                  <Toaster position="top-right" reverseOrder={false} />
+                  <OutletProvider>
+                    <App />
+                    <Toaster position="top-right" reverseOrder={false} />
+                  </OutletProvider>
                 </CartProvider>
               </CategoryProvider>
             </TransactionProvider>

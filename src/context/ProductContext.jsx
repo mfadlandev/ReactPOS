@@ -168,7 +168,7 @@ export const ProductProvider = ({ children }) => {
 
       return response;
     } catch (error) {
-      console.log("Gagal saat update kategori");
+      console.log("ERROR UPDATE PRODUK:", error.response?.data);
       throw error;
     }
   };

@@ -151,17 +151,10 @@ export default function ProductEdit() {
   // =========================
   // FILTER KATEGORI BERDASARKAN OUTLET
   // =========================
-  const filteredCategories = categories.filter((category) => {
-    // Jika API kategori memiliki outlet_id,
-    // tampilkan kategori milik outlet yang dipilih.
-    if (category.outlet_id !== undefined) {
-      return String(category.outlet_id) === String(formData.outlet_id);
-    }
-
-    // Jika API tidak mengirim outlet_id,
-    // gunakan seluruh kategori yang tersedia.
-    return true;
-  });
+const filteredCategories = categories.filter(
+  (category) =>
+    String(category.outlet_id) === String(formData.outlet_id)
+);
 
   // =========================
   // HANDLE SUBMIT

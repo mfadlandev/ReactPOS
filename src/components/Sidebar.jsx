@@ -49,6 +49,13 @@ export default function Sidebar({ sidebarOpen }) {
           </Link>
 
           <Link
+            to="/admin/outlet"
+            className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium text-gray-600 transition duration-200"
+          >
+            Outlet
+          </Link>
+
+          <Link
             to="/admin/transaksi"
             className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium text-gray-600 transition duration-200"
           >
@@ -56,10 +63,10 @@ export default function Sidebar({ sidebarOpen }) {
           </Link>
 
           <Link
-            to="/admin"
+            to="/admin/akunOutlet"
             className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium text-gray-600 transition duration-200"
           >
-            Account Outlet
+            Akun Outlet
           </Link>
         </div>
       </nav>
