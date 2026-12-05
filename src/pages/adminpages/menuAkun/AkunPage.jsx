@@ -74,6 +74,18 @@ export default function AkunPage() {
   const accounts = accountsResponse?.data ?? [];
   const pagination = accountsResponse ?? {};
 
+  // LIVE SEARCH
+  const filteredAccounts = accounts?.filter((account) => {
+    const search = keyword.toLowerCase();
+
+    return (
+      account.name?.toLowerCase().includes(search) ||
+      account.email?.toLowerCase().includes(search) ||
+      account.role?.name?.toLowerCase().includes(search) ||
+      account.outlet?.name?.toLowerCase().includes(search)
+    );
+  });
+
   const roles = Array.isArray(rolesResponse)
     ? rolesResponse
     : (rolesResponse?.data ?? []);
@@ -86,16 +98,16 @@ export default function AkunPage() {
     ? roles
     : roles.filter((role) => role.name === "karyawan");
 
-  // SEARCH
-  const handleKeywordChange = (value) => {
-    setKeyword(value);
+  // // SEARCH
+  // const handleKeywordChange = (value) => {
+  //   setKeyword(value);
 
-    setAccountParams({
-      ...accountParams,
-      keyword: value,
-      page: 1,
-    });
-  };
+  //   setAccountParams({
+  //     ...accountParams,
+  //     keyword: value,
+  //     page: 1,
+  //   });
+  // };
 
   // FILTER ROLE
   const handleRoleChange = (value) => {
@@ -329,7 +341,7 @@ export default function AkunPage() {
             <input
               type="text"
               value={keyword}
-              onChange={(e) => handleKeywordChange(e.target.value)}
+              onChange={(e) => setKeyword(e.target.value)}
               placeholder="Cari nama atau email..."
               className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
             />
@@ -416,7 +428,7 @@ export default function AkunPage() {
             </thead>
 
             <tbody className="divide-y divide-gray-100">
-              {accounts.map((account, index) => (
+              {filteredAccounts.map((account, index) => (
                 <tr key={account.id} className="transition hover:bg-gray-50">
                   <td className="px-5 py-4 text-gray-400">
                     {(pagination.from ?? 1) + index}
@@ -472,7 +484,7 @@ export default function AkunPage() {
                 </tr>
               ))}
 
-              {accounts.length === 0 && (
+              {filteredAccounts.length === 0 && (
                 <tr>
                   <td colSpan="6" className="px-5 py-16">
                     <div className="text-center">

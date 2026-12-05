@@ -1,4 +1,3 @@
-
 import { useQuery } from "@tanstack/react-query";
 import { useProducts } from "../../../context/ProductContext";
 import { useTransactions } from "../../../context/TransactionContext";
@@ -9,10 +8,7 @@ export default function TransaksiPage() {
   const navigate = useNavigate();
 
   // PRODUCT CONTEXT: USER DAN OUTLET
-  const {
-    getCurrentUser,
-    getOutlets,
-  } = useProducts();
+  const { getCurrentUser, getOutlets } = useProducts();
 
   // TRANSACTION CONTEXT
   const {
@@ -27,10 +23,7 @@ export default function TransaksiPage() {
   } = useTransactions();
 
   // USER LOGIN
-  const {
-    data: userResponse,
-    isLoading: loadingUser,
-  } = useQuery({
+  const { data: userResponse, isLoading: loadingUser } = useQuery({
     queryKey: ["currentUser"],
     queryFn: getCurrentUser,
   });
@@ -82,7 +75,7 @@ export default function TransaksiPage() {
   // DELETE TRANSACTION
   const handleDelete = async (id) => {
     const confirmed = window.confirm(
-      "Apakah kamu yakin ingin menghapus transaksi ini?"
+      "Apakah kamu yakin ingin menghapus transaksi ini?",
     );
 
     if (!confirmed) return;
@@ -92,15 +85,9 @@ export default function TransaksiPage() {
 
       toast.success("Transaksi berhasil dihapus");
     } catch (error) {
-      console.error(
-        "DELETE TRANSACTION ERROR:",
-        error.response?.data
-      );
+      console.error("DELETE TRANSACTION ERROR:", error.response?.data);
 
-      toast.error(
-        error.response?.data?.message ??
-          "Gagal menghapus transaksi"
-      );
+      toast.error(error.response?.data?.message ?? "Gagal menghapus transaksi");
     }
   };
 
@@ -121,15 +108,11 @@ export default function TransaksiPage() {
 
   const totalRevenue = transactions.reduce(
     (total, trx) => total + Number(trx.total ?? 0),
-    0
+    0,
   );
 
   // LOADING
-  if (
-    loadingUser ||
-    isLoading ||
-    (isAdminPusat && loadingOutlets)
-  ) {
+  if (loadingUser || isLoading || (isAdminPusat && loadingOutlets)) {
     return (
       <div className="space-y-5 animate-pulse">
         <div className="h-8 w-48 rounded-lg bg-gray-200" />
@@ -164,7 +147,6 @@ export default function TransaksiPage() {
 
   return (
     <div className="space-y-6">
-
       {/* HEADER */}
       <div>
         <h1 className="text-2xl font-extrabold text-gray-800">
@@ -178,20 +160,15 @@ export default function TransaksiPage() {
 
       {/* STATISTIK */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-
         {/* TOTAL TRANSAKSI */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-gray-500">
-            Total Transaksi
-          </p>
+          <p className="text-sm font-medium text-gray-500">Total Transaksi</p>
 
           <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
             {pagination?.total ?? transactions.length}
           </h2>
 
-          <p className="mt-1 text-xs text-gray-400">
-            Berdasarkan filter aktif
-          </p>
+          <p className="mt-1 text-xs text-gray-400">Berdasarkan filter aktif</p>
         </div>
 
         {/* TOTAL PENDAPATAN */}
@@ -219,19 +196,14 @@ export default function TransaksiPage() {
             {todayTransactions.length}
           </h2>
 
-          <p className="mt-1 text-xs text-gray-400">
-            Pada halaman saat ini
-          </p>
+          <p className="mt-1 text-xs text-gray-400">Pada halaman saat ini</p>
         </div>
       </div>
 
       {/* FILTER */}
       <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-
         <div className="mb-4">
-          <h2 className="font-bold text-gray-800">
-            Cari dan Filter Transaksi
-          </h2>
+          <h2 className="font-bold text-gray-800">Cari dan Filter Transaksi</h2>
 
           <p className="mt-1 text-sm text-gray-400">
             Cari berdasarkan kode transaksi, kasir, outlet, atau tanggal.
@@ -239,14 +211,11 @@ export default function TransaksiPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-4">
-
           {/* SEARCH */}
           <input
             type="text"
             value={transactionParams.keyword}
-            onChange={(e) =>
-              handleFilterChange("keyword", e.target.value)
-            }
+            onChange={(e) => handleFilterChange("keyword", e.target.value)}
             placeholder="Cari kode transaksi / kasir..."
             className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
           />
@@ -255,16 +224,12 @@ export default function TransaksiPage() {
           {isAdminPusat && (
             <select
               value={transactionParams.outlet_id}
-              onChange={(e) =>
-                handleFilterChange("outlet_id", e.target.value)
-              }
+              onChange={(e) => handleFilterChange("outlet_id", e.target.value)}
               disabled={errorOutlets}
               className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 disabled:bg-gray-100"
             >
               <option value="">
-                {errorOutlets
-                  ? "Gagal memuat outlet"
-                  : "Semua Outlet"}
+                {errorOutlets ? "Gagal memuat outlet" : "Semua Outlet"}
               </option>
 
               {outlets.map((outlet) => (
@@ -279,9 +244,7 @@ export default function TransaksiPage() {
           <input
             type="date"
             value={transactionParams.start_date}
-            onChange={(e) =>
-              handleFilterChange("start_date", e.target.value)
-            }
+            onChange={(e) => handleFilterChange("start_date", e.target.value)}
             max={transactionParams.end_date || undefined}
             className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
           />
@@ -291,9 +254,7 @@ export default function TransaksiPage() {
             type="date"
             value={transactionParams.end_date}
             min={transactionParams.start_date || undefined}
-            onChange={(e) =>
-              handleFilterChange("end_date", e.target.value)
-            }
+            onChange={(e) => handleFilterChange("end_date", e.target.value)}
             className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
           />
         </div>
@@ -309,14 +270,10 @@ export default function TransaksiPage() {
 
       {/* TABLE */}
       <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-
         {/* TABLE HEADER */}
         <div className="flex flex-col gap-2 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-
           <div>
-            <h2 className="font-bold text-gray-800">
-              Riwayat Transaksi
-            </h2>
+            <h2 className="font-bold text-gray-800">Riwayat Transaksi</h2>
 
             <p className="mt-1 text-sm text-gray-400">
               Daftar transaksi penjualan yang tercatat.
@@ -337,40 +294,24 @@ export default function TransaksiPage() {
           }`}
         >
           <table className="w-full text-left text-sm">
-
             <thead className="bg-gray-50 text-gray-500">
               <tr>
                 <th className="px-5 py-4 font-semibold">#</th>
-                <th className="px-5 py-4 font-semibold">
-                  Kode Transaksi
-                </th>
-                <th className="px-5 py-4 font-semibold">
-                  Tanggal
-                </th>
-                <th className="px-5 py-4 font-semibold">
-                  Kasir
-                </th>
+                <th className="px-5 py-4 font-semibold">Kode Transaksi</th>
+                <th className="px-5 py-4 font-semibold">Tanggal</th>
+                <th className="px-5 py-4 font-semibold">Kasir</th>
 
                 {isAdminPusat && (
-                  <th className="px-5 py-4 font-semibold">
-                    Outlet
-                  </th>
+                  <th className="px-5 py-4 font-semibold">Outlet</th>
                 )}
 
-                <th className="px-5 py-4 font-semibold">
-                  Total
-                </th>
-                <th className="px-5 py-4 font-semibold">
-                  Pembayaran
-                </th>
-                <th className="px-5 py-4 text-center font-semibold">
-                  Aksi
-                </th>
+                <th className="px-5 py-4 font-semibold">Total</th>
+                <th className="px-5 py-4 font-semibold">Pembayaran</th>
+                <th className="px-5 py-4 text-center font-semibold">Aksi</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-gray-100">
-
               {transactions.map((trx, index) => {
                 const transactionId = trx.transaction_id;
 
@@ -380,8 +321,7 @@ export default function TransaksiPage() {
                     className="transition hover:bg-gray-50"
                   >
                     <td className="px-5 py-4 text-gray-400">
-                      {(transactionParams.page - 1) *
-                        transactionParams.limit +
+                      {(transactionParams.page - 1) * transactionParams.limit +
                         index +
                         1}
                     </td>
@@ -422,12 +362,11 @@ export default function TransaksiPage() {
 
                     <td className="px-5 py-4">
                       <div className="flex items-center justify-center gap-2">
-
                         <button
                           type="button"
                           onClick={() =>
                             navigate(
-                              `/admin/detail-transaction/${transactionId}`
+                              `/admin/detail-transaction/${transactionId}`,
                             )
                           }
                           className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-100"
@@ -445,7 +384,6 @@ export default function TransaksiPage() {
                             Hapus
                           </button>
                         )}
-
                       </div>
                     </td>
                   </tr>
@@ -468,14 +406,12 @@ export default function TransaksiPage() {
                   </td>
                 </tr>
               )}
-
             </tbody>
           </table>
         </div>
 
         {/* FOOTER PAGINATION */}
         <div className="flex flex-col gap-4 border-t border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-
           <p className="text-sm text-gray-400">
             Menampilkan{" "}
             <span className="font-semibold text-gray-700">
@@ -493,14 +429,11 @@ export default function TransaksiPage() {
           </p>
 
           <div className="flex items-center gap-2">
-
             <button
               type="button"
               disabled={!pagination?.prev_page_url || isFetching}
-              onClick={() =>
-                handlePageChange(transactionParams.page - 1)
-              }
-              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={() => handlePageChange(transactionParams.page - 1)}
+              className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition"
             >
               Sebelumnya
             </button>
@@ -514,14 +447,11 @@ export default function TransaksiPage() {
             <button
               type="button"
               disabled={!pagination?.next_page_url || isFetching}
-              onClick={() =>
-                handlePageChange(transactionParams.page + 1)
-              }
-              className="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+              onClick={() => handlePageChange(transactionParams.page + 1)}
+              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition"
             >
-              Selanjutnya
+              Berikutnya
             </button>
-
           </div>
         </div>
       </div>
