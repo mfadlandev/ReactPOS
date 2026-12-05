@@ -6,7 +6,7 @@ export default function MenuPelanggan({ tipe, setTipe }) {
   const [nama, setNama] = useState("");
 
   return (
-    <div className="rounded-3xl shadow-xl border border-black/20 p-4 mb-5">
+    <div className="rounded-3xl shadow-xl border border-black/20 p-4 mb-4">
       <div className="flex items-center justify-between">
         <div>
           <p className="font-bold">{nama || "Nama Pelanggan"}</p>

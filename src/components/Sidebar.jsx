@@ -15,22 +15,21 @@ export default function Sidebar({ sidebarOpen }) {
         fixed top-0 left-0 z-40
         w-64 h-screen
         flex-col
-        bg-white
         p-4
       `}
     >
-      {/* Header */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-5 shrink-0">
-        <h1 className="font-extrabold text-xl text-gray-800">
-          Dashboard <span className="text-blue-600">Admin</span>
-        </h1>
-
-        <p className="text-xs text-gray-400 mt-1">Multi Outlet Management</p>
-      </div>
-
       {/* Menu */}
       <nav className="flex flex-col flex-1 min-h-0 bg-white rounded-2xl shadow-sm border border-gray-100 p-3 overflow-y-auto">
         <div className="flex flex-col gap-2">
+          <div className="mb-4 mt-2">
+            <h1 className="font-extrabold text-xl text-gray-800">
+              Dashboard <span className="text-blue-600">Admin</span>
+            </h1>
+            <p className="text-xs text-gray-400 mt-1 mb-2">
+              Multi Outlet Management
+            </p>
+          </div>
+
           <Link
             to="/admin"
             className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium transition duration-200"

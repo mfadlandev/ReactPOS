@@ -22,7 +22,7 @@ export default function Detail() {
   };
 
   return (
-    <div className="rounded-3xl shadow-xl border border-black/20 p-4 mt-5">
+    <div className="rounded-3xl shadow-xl border border-black/20 p-4 mt-4">
       <div className="flex justify-between text-sm text-gray-500">
         <span>Subtotal</span>
         <span>Rp. {formatRupiah(subtotal)}</span>

@@ -13,7 +13,7 @@ export default function VoucherInput() {
   };
 
   return (
-    <div className="w-full flex gap-3 rounded-2xl mt-3 shadow-xl border border-black/20 px-4 py-2 text-sm font-bold cursor-pointer bg-white">
+    <div className="w-full flex gap-2 rounded-2xl mt-3 shadow-xl border border-black/20 px-4 py-2 text-sm font-bold cursor-pointer bg-white">
       <input
         type="text"
         value={kodeVoucher}
