@@ -1,42 +1,24 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useVouchers } from "../../../context/VoucherContext";
 import toast from "react-hot-toast";
 
-const initialForm = {
-  code: "",
-  name: "",
-  discount_type: "percentage",
-  discount_value: "",
-  max_discount: "",
-  min_purchase: 0,
-  quota: "",
-  starts_at: "",
-  ends_at: "",
-  is_active: true,
-};
-
 export default function VoucherPage() {
+  const navigate = useNavigate();
+
   const {
     vouchers,
     pagination,
-    voucherParams,
     setVoucherParams,
     isLoading,
     isError,
     isFetching,
-    createVoucher,
-    updateVoucher,
     deleteVoucher,
-    isCreating,
-    isUpdating,
   } = useVouchers();
 
   const [keyword, setKeyword] = useState("");
-  const [showForm, setShowForm] = useState(false);
-  const [editingVoucher, setEditingVoucher] = useState(null);
-  const [form, setForm] = useState(initialForm);
 
-  // Pencarian pada data halaman yang sedang ditampilkan
+  // PENCARIAN VOUCHER
   const filteredVouchers = useMemo(() => {
     const search = keyword.toLowerCase();
 
@@ -47,12 +29,12 @@ export default function VoucherPage() {
     );
   }, [vouchers, keyword]);
 
-  // Format rupiah
+  // FORMAT RUPIAH
   const formatRupiah = (value) => {
     return Number(value || 0).toLocaleString("id-ID");
   };
 
-  // Format tanggal
+  // FORMAT TANGGAL
   const formatDate = (value) => {
     if (!value) return "-";
 
@@ -63,84 +45,12 @@ export default function VoucherPage() {
     });
   };
 
-  // Buka form tambah
-  const handleAdd = () => {
-    setEditingVoucher(null);
-    setForm(initialForm);
-    setShowForm(true);
+  // RESET PENCARIAN
+  const handleReset = () => {
+    setKeyword("");
   };
 
-  // Buka form edit
-  const handleEdit = (voucher) => {
-    setEditingVoucher(voucher);
-
-    setForm({
-      code: voucher.code ?? "",
-      name: voucher.name ?? "",
-      discount_type: voucher.discount_type,
-      discount_value: voucher.discount_value,
-      max_discount: voucher.max_discount ?? "",
-      min_purchase: voucher.min_purchase ?? 0,
-      quota: voucher.quota ?? "",
-      starts_at: voucher.starts_at ? voucher.starts_at.slice(0, 16) : "",
-      ends_at: voucher.ends_at ? voucher.ends_at.slice(0, 16) : "",
-      is_active: voucher.is_active,
-    });
-
-    setShowForm(true);
-  };
-
-  // Handle perubahan input
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-
-    setForm((prev) => ({
-      ...prev,
-      [name]: type === "checkbox" ? checked : value,
-    }));
-  };
-
-  // Simpan voucher
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    const payload = {
-      ...form,
-      code: form.code.trim().toUpperCase(),
-      name: form.name.trim() || null,
-      discount_value: Number(form.discount_value),
-      max_discount: form.max_discount === "" ? null : Number(form.max_discount),
-      min_purchase: Number(form.min_purchase || 0),
-      quota: form.quota === "" ? null : Number(form.quota),
-      starts_at: form.starts_at || null,
-      ends_at: form.ends_at || null,
-    };
-
-    try {
-      if (editingVoucher) {
-        await updateVoucher({
-          id: editingVoucher.voucher_id,
-          data: payload,
-        });
-
-        toast.success("Voucher berhasil diperbarui");
-      } else {
-        await createVoucher(payload);
-        toast.success("Voucher berhasil dibuat");
-      }
-
-      setShowForm(false);
-      setEditingVoucher(null);
-      setForm(initialForm);
-    } catch (error) {
-      const message =
-        error.response?.data?.message || "Gagal menyimpan voucher";
-
-      toast.error(message);
-    }
-  };
-
-  // Hapus voucher
+  // HAPUS VOUCHER
   const handleDelete = async (id) => {
     const confirmed = window.confirm(
       "Apakah kamu yakin ingin menghapus voucher ini?",
@@ -156,204 +66,288 @@ export default function VoucherPage() {
     }
   };
 
-  // Statistik berdasarkan data yang sedang ditampilkan
+  // STATISTIK
   const activeCount = vouchers.filter((voucher) => voucher.is_active).length;
 
-  const inactiveCount = vouchers.length - activeCount;
+  const inactiveCount = vouchers.filter((voucher) => !voucher.is_active).length;
 
-  const expiredCount = vouchers.filter(
-    (voucher) => voucher.ends_at && new Date(voucher.ends_at) < new Date(),
-  ).length;
-
+  // LOADING
   if (isLoading) {
     return (
-      <div className="p-6 text-center text-gray-500">
-        Memuat data voucher...
+      <div className="space-y-5 animate-pulse">
+        <div className="h-8 w-48 rounded-lg bg-gray-200" />
+        <div className="h-24 rounded-2xl bg-gray-100" />
+        <div className="h-16 rounded-2xl bg-gray-100" />
+        <div className="h-72 rounded-2xl bg-gray-100" />
       </div>
     );
   }
 
+  // ERROR
   if (isError) {
     return (
-      <div className="p-6 text-center text-red-500">
-        Gagal mengambil data voucher.
+      <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
+        <p className="font-semibold text-red-600">Gagal memuat data voucher</p>
+        <p className="mt-1 text-sm text-red-400">
+          Silakan coba refresh halaman.
+        </p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      {/* HEADER */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">
+          <h1 className="text-2xl font-extrabold text-gray-800">
             Manajemen Voucher
           </h1>
-          <p className="text-sm text-gray-500 mt-1">
+
+          <p className="mt-1 text-sm text-gray-400">
             Kelola kode voucher dan diskon transaksi.
           </p>
         </div>
 
         <button
-          onClick={handleAdd}
-          className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 transition"
+          onClick={() => navigate("/admin/add-voucher")}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700"
         >
-          + Tambah Voucher
+          <span className="text-lg">+</span>
+          Tambah Voucher
         </button>
       </div>
 
-      {/* Statistik */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* STATISTIK */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {/* Total Voucher */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Total Voucher</p>
-          <p className="text-2xl font-bold text-gray-800 mt-2">
-            {pagination.total ?? vouchers.length}
-          </p>
+          <p className="text-sm font-medium text-gray-500">Total Voucher</p>
+
+          <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
+            {pagination?.total ?? vouchers.length}
+          </h2>
+
+          <p className="mt-1 text-xs text-gray-400">Voucher terdaftar</p>
         </div>
 
+        {/* Voucher Aktif */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Aktif di Halaman Ini</p>
-          <p className="text-2xl font-bold text-green-600 mt-2">
+          <p className="text-sm font-medium text-gray-500">Voucher Aktif</p>
+
+          <h2 className="mt-4 text-2xl font-extrabold text-green-600">
             {activeCount}
+          </h2>
+
+          <p className="mt-1 text-xs text-gray-400">
+            Voucher aktif pada halaman ini
           </p>
         </div>
 
+        {/* Voucher Tidak Aktif */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Tidak Aktif</p>
-          <p className="text-2xl font-bold text-gray-600 mt-2">
+          <p className="text-sm font-medium text-gray-500">
+            Voucher Tidak Aktif
+          </p>
+
+          <h2 className="mt-4 text-2xl font-extrabold text-gray-600">
             {inactiveCount}
-          </p>
-        </div>
+          </h2>
 
-        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <p className="text-sm text-gray-500">Kedaluwarsa di Halaman Ini</p>
-          <p className="text-2xl font-bold text-red-600 mt-2">{expiredCount}</p>
+          <p className="mt-1 text-xs text-gray-400">
+            Voucher nonaktif pada halaman ini
+          </p>
         </div>
       </div>
 
-      {/* Tabel Voucher */}
-      <div className="rounded-2xl border border-gray-100 bg-white shadow-sm">
-        {/* Search */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-5 border-b border-gray-100">
+      {/* FILTER */}
+      <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+        <div className="mb-4">
+          <h2 className="font-bold text-gray-800">Cari dan Filter Voucher</h2>
+
+          <p className="mt-1 text-sm text-gray-400">
+            Temukan voucher berdasarkan kode atau nama voucher.
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-3 lg:flex-row">
+          {/* SEARCH */}
+          <div className="flex-1">
+            <input
+              type="text"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Cari kode atau nama voucher..."
+              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
+            />
+          </div>
+
+          {/* RESET */}
+          <button
+            onClick={handleReset}
+            className="rounded-xl bg-gray-100 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-200"
+          >
+            Reset
+          </button>
+        </div>
+      </div>
+
+      {/* TABLE */}
+      <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+        {/* TABLE HEADER */}
+        <div className="flex flex-col gap-2 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-bold text-gray-800">Daftar Voucher</h2>
-            <p className="text-xs text-gray-500 mt-1">
-              Daftar voucher yang tersedia.
+
+            <p className="mt-1 text-sm text-gray-400">
+              Data voucher yang tersedia.
             </p>
           </div>
 
-          <input
-            type="text"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Cari kode atau nama voucher..."
-            className="w-full sm:w-72 rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-blue-500"
-          />
+          {isFetching && (
+            <span className="text-xs font-medium text-blue-600">
+              Memuat data...
+            </span>
+          )}
         </div>
 
-        {/* Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-gray-50 text-gray-600">
+        {/* TABLE CONTENT */}
+        <div
+          className={`overflow-x-auto transition ${
+            isFetching ? "opacity-60" : ""
+          }`}
+        >
+          <table className="w-full text-left text-sm">
+            <thead className="bg-gray-50 text-gray-500">
               <tr>
-                <th className="px-5 py-4">Voucher</th>
-                <th className="px-5 py-4">Diskon</th>
-                <th className="px-5 py-4">Minimal Belanja</th>
-                <th className="px-5 py-4">Kuota</th>
-                <th className="px-5 py-4">Masa Berlaku</th>
-                <th className="px-5 py-4">Status</th>
-                <th className="px-5 py-4 text-center">Aksi</th>
+                <th className="px-5 py-4 font-semibold">#</th>
+                <th className="px-5 py-4 font-semibold">Voucher</th>
+                <th className="px-5 py-4 font-semibold">Diskon</th>
+                <th className="px-5 py-4 font-semibold">Minimal Belanja</th>
+                <th className="px-5 py-4 font-semibold">Kuota</th>
+                <th className="px-5 py-4 font-semibold">Masa Berlaku</th>
+                <th className="px-5 py-4 font-semibold">Status</th>
+                <th className="px-5 py-4 text-center font-semibold">Aksi</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-gray-100">
-              {filteredVouchers.length > 0 ? (
-                filteredVouchers.map((voucher) => {
-                  const isExpired =
-                    voucher.ends_at && new Date(voucher.ends_at) < new Date();
+              {filteredVouchers.map((voucher, index) => {
+                const isExpired =
+                  voucher.ends_at && new Date(voucher.ends_at) < new Date();
 
-                  return (
-                    <tr key={voucher.voucher_id} className="hover:bg-gray-50">
-                      <td className="px-5 py-4">
-                        <p className="font-bold text-gray-800">
+                return (
+                  <tr
+                    key={voucher.voucher_id}
+                    className="transition hover:bg-gray-50"
+                  >
+                    {/* NOMOR */}
+                    <td className="px-5 py-4 text-gray-400">
+                      {(pagination?.from ?? 1) + index}
+                    </td>
+
+                    {/* VOUCHER */}
+                    <td className="px-5 py-4">
+                      <div className="min-w-40">
+                        <p className="font-semibold text-gray-800">
                           {voucher.code}
                         </p>
-                        <p className="text-xs text-gray-400 mt-1">
+
+                        <p className="mt-1 text-xs text-gray-400">
                           {voucher.name || "-"}
                         </p>
-                        <p className="text-xs text-blue-500 mt-1">
+
+                        <p className="mt-1 text-xs text-blue-500">
                           {voucher.outlet?.name || "Semua Outlet"}
                         </p>
-                      </td>
+                      </div>
+                    </td>
 
-                      <td className="px-5 py-4 font-semibold text-gray-800">
+                    {/* DISKON */}
+                    <td className="whitespace-nowrap px-5 py-4">
+                      <span className="font-semibold text-gray-800">
                         {voucher.discount_type === "percentage"
                           ? `${Number(voucher.discount_value)}%`
                           : `Rp ${formatRupiah(voucher.discount_value)}`}
-                      </td>
+                      </span>
+                    </td>
 
-                      <td className="px-5 py-4">
-                        Rp {formatRupiah(voucher.min_purchase)}
-                      </td>
+                    {/* MINIMAL BELANJA */}
+                    <td className="whitespace-nowrap px-5 py-4">
+                      Rp {formatRupiah(voucher.min_purchase)}
+                    </td>
 
-                      <td className="px-5 py-4">
-                        {voucher.quota == null
-                          ? "Tidak terbatas"
-                          : `${voucher.used_count}/${voucher.quota}`}
-                      </td>
+                    {/* KUOTA */}
+                    <td className="whitespace-nowrap px-5 py-4">
+                      {voucher.quota == null
+                        ? "Tidak terbatas"
+                        : `${voucher.used_count}/${voucher.quota}`}
+                    </td>
 
-                      <td className="px-5 py-4 text-gray-600">
-                        <p>{formatDate(voucher.starts_at)}</p>
-                        <p className="text-xs text-gray-400">
-                          s/d {formatDate(voucher.ends_at)}
-                        </p>
-                      </td>
+                    {/* MASA BERLAKU */}
+                    <td className="whitespace-nowrap px-5 py-4 text-gray-600">
+                      <p>{formatDate(voucher.starts_at)}</p>
+                      <p className="mt-1 text-xs text-gray-400">
+                        s/d {formatDate(voucher.ends_at)}
+                      </p>
+                    </td>
 
-                      <td className="px-5 py-4">
-                        {isExpired ? (
-                          <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-600">
-                            Kedaluwarsa
-                          </span>
-                        ) : voucher.is_active ? (
-                          <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-600">
-                            Aktif
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500">
-                            Nonaktif
-                          </span>
-                        )}
-                      </td>
+                    {/* STATUS */}
+                    <td className="px-5 py-4">
+                      {isExpired ? (
+                        <span className="inline-flex rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-600">
+                          Kedaluwarsa
+                        </span>
+                      ) : voucher.is_active ? (
+                        <span className="inline-flex rounded-lg bg-green-50 px-3 py-1 text-xs font-semibold text-green-600">
+                          Aktif
+                        </span>
+                      ) : (
+                        <span className="inline-flex rounded-lg bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500">
+                          Nonaktif
+                        </span>
+                      )}
+                    </td>
 
-                      <td className="px-5 py-4">
-                        <div className="flex items-center justify-center gap-2">
-                          <button
-                            onClick={() => handleEdit(voucher)}
-                            className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 hover:bg-blue-100"
-                          >
-                            Edit
-                          </button>
+                    {/* AKSI */}
+                    <td className="px-5 py-4">
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          onClick={() =>
+                            navigate(
+                              `/admin/edit-voucher/${voucher.voucher_id}`,
+                            )
+                          }
+                          className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-100"
+                        >
+                          Edit
+                        </button>
 
-                          <button
-                            onClick={() => handleDelete(voucher.voucher_id)}
-                            className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-100"
-                          >
-                            Hapus
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              ) : (
+                        <button
+                          onClick={() => handleDelete(voucher.voucher_id)}
+                          className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100"
+                        >
+                          Hapus
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+
+              {/* DATA KOSONG */}
+              {filteredVouchers.length === 0 && (
                 <tr>
-                  <td
-                    colSpan="7"
-                    className="px-5 py-12 text-center text-gray-400"
-                  >
-                    {keyword
-                      ? "Voucher tidak ditemukan."
-                      : "Belum ada voucher."}
+                  <td colSpan="8" className="px-5 py-16">
+                    <div className="text-center">
+                      <h3 className="font-semibold text-gray-700">
+                        Voucher tidak ditemukan
+                      </h3>
+
+                      <p className="mt-1 text-sm text-gray-400">
+                        Coba gunakan kata kunci lain.
+                      </p>
+                    </div>
                   </td>
                 </tr>
               )}
@@ -361,259 +355,59 @@ export default function VoucherPage() {
           </table>
         </div>
 
-        {/* Pagination */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-gray-100 px-5 py-4">
-          <p className="text-xs text-gray-500">
-            Menampilkan {pagination.from ?? 0} - {pagination.to ?? 0} dari{" "}
-            {pagination.total ?? 0} voucher
+        {/* PAGINATION */}
+        <div className="flex flex-col items-center justify-between gap-4 border-t border-gray-100 p-5 sm:flex-row">
+          <p className="text-sm text-gray-400">
+            Menampilkan{" "}
+            <span className="font-semibold text-gray-700">
+              {pagination?.from ?? 0}
+            </span>{" "}
+            sampai{" "}
+            <span className="font-semibold text-gray-700">
+              {pagination?.to ?? 0}
+            </span>{" "}
+            dari{" "}
+            <span className="font-semibold text-gray-700">
+              {pagination?.total ?? 0}
+            </span>{" "}
+            voucher
           </p>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
             <button
-              disabled={!pagination.prev_page_url || isFetching}
+              disabled={pagination?.current_page <= 1 || isFetching}
               onClick={() =>
                 setVoucherParams((prev) => ({
                   ...prev,
                   page: prev.page - 1,
                 }))
               }
-              className="rounded-lg border border-gray-200 px-3 py-2 text-sm disabled:opacity-40"
+              className="rounded-xl bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Sebelumnya
             </button>
 
-            <span className="text-sm text-gray-600">
-              {pagination.current_page ?? 1} / {pagination.last_page ?? 1}
+            <span className="text-sm font-semibold text-gray-700">
+              {pagination?.current_page ?? 1} / {pagination?.last_page ?? 1}
             </span>
 
             <button
-              disabled={!pagination.next_page_url || isFetching}
+              disabled={
+                pagination?.current_page >= pagination?.last_page || isFetching
+              }
               onClick={() =>
                 setVoucherParams((prev) => ({
                   ...prev,
                   page: prev.page + 1,
                 }))
               }
-              className="rounded-lg border border-gray-200 px-3 py-2 text-sm disabled:opacity-40"
+              className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Selanjutnya
+              Berikutnya
             </button>
           </div>
         </div>
       </div>
-
-      {/* Modal Form */}
-      {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-xl">
-            <div className="flex items-center justify-between border-b border-gray-100 p-5">
-              <div>
-                <h2 className="text-lg font-bold text-gray-800">
-                  {editingVoucher ? "Edit Voucher" : "Tambah Voucher"}
-                </h2>
-                <p className="text-xs text-gray-500 mt-1">
-                  Isi informasi voucher di bawah ini.
-                </p>
-              </div>
-
-              <button
-                onClick={() => setShowForm(false)}
-                className="text-xl text-gray-400 hover:text-gray-700"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4 p-5">
-              {/* Kode dan nama */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="mb-1 block text-sm font-semibold">
-                    Kode Voucher
-                  </label>
-                  <input
-                    type="text"
-                    name="code"
-                    required
-                    value={form.code}
-                    onChange={handleChange}
-                    placeholder="Contoh: MERDEKA11"
-                    className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm uppercase outline-none focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-semibold">
-                    Nama Voucher
-                  </label>
-                  <input
-                    type="text"
-                    name="name"
-                    value={form.name}
-                    onChange={handleChange}
-                    placeholder="Diskon Merdeka"
-                    className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-blue-500"
-                  />
-                </div>
-              </div>
-
-              {/* Jenis dan nilai diskon */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="mb-1 block text-sm font-semibold">
-                    Jenis Diskon
-                  </label>
-                  <select
-                    name="discount_type"
-                    value={form.discount_type}
-                    onChange={handleChange}
-                    className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-blue-500"
-                  >
-                    <option value="percentage">Persentase (%)</option>
-                    <option value="fixed">Nominal (Rp)</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-semibold">
-                    Nilai Diskon
-                  </label>
-                  <input
-                    type="number"
-                    name="discount_value"
-                    min="0.01"
-                    max={form.discount_type === "percentage" ? 100 : undefined}
-                    step="0.01"
-                    required
-                    value={form.discount_value}
-                    onChange={handleChange}
-                    placeholder={
-                      form.discount_type === "percentage"
-                        ? "Contoh: 5"
-                        : "Contoh: 10000"
-                    }
-                    className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-blue-500"
-                  />
-                </div>
-              </div>
-
-              {/* Batas diskon dan minimal pembelian */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {form.discount_type === "percentage" && (
-                  <div>
-                    <label className="mb-1 block text-sm font-semibold">
-                      Maksimal Potongan (Rp)
-                    </label>
-                    <input
-                      type="number"
-                      name="max_discount"
-                      min="0"
-                      value={form.max_discount}
-                      onChange={handleChange}
-                      placeholder="Kosongkan jika tanpa batas"
-                      className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-blue-500"
-                    />
-                  </div>
-                )}
-
-                <div>
-                  <label className="mb-1 block text-sm font-semibold">
-                    Minimal Pembelian (Rp)
-                  </label>
-                  <input
-                    type="number"
-                    name="min_purchase"
-                    min="0"
-                    value={form.min_purchase}
-                    onChange={handleChange}
-                    className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-blue-500"
-                  />
-                </div>
-              </div>
-
-              {/* Kuota */}
-              <div>
-                <label className="mb-1 block text-sm font-semibold">
-                  Kuota Penggunaan
-                </label>
-                <input
-                  type="number"
-                  name="quota"
-                  min="1"
-                  value={form.quota}
-                  onChange={handleChange}
-                  placeholder="Kosongkan jika tidak terbatas"
-                  className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-blue-500"
-                />
-              </div>
-
-              {/* Masa berlaku */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="mb-1 block text-sm font-semibold">
-                    Mulai Berlaku
-                  </label>
-                  <input
-                    type="datetime-local"
-                    name="starts_at"
-                    value={form.starts_at}
-                    onChange={handleChange}
-                    className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-blue-500"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-semibold">
-                    Berakhir
-                  </label>
-                  <input
-                    type="datetime-local"
-                    name="ends_at"
-                    value={form.ends_at}
-                    onChange={handleChange}
-                    className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-blue-500"
-                  />
-                </div>
-              </div>
-
-              {/* Status */}
-              <label className="flex items-center gap-2 text-sm font-medium text-gray-700">
-                <input
-                  type="checkbox"
-                  name="is_active"
-                  checked={form.is_active}
-                  onChange={handleChange}
-                  className="h-4 w-4 rounded"
-                />
-                Voucher aktif
-              </label>
-
-              {/* Tombol */}
-              <div className="flex justify-end gap-3 border-t border-gray-100 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowForm(false)}
-                  className="rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold text-gray-600 hover:bg-gray-50"
-                >
-                  Batal
-                </button>
-
-                <button
-                  type="submit"
-                  disabled={isCreating || isUpdating}
-                  className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
-                >
-                  {isCreating || isUpdating
-                    ? "Menyimpan..."
-                    : editingVoucher
-                      ? "Simpan Perubahan"
-                      : "Buat Voucher"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

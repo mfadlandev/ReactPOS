@@ -1,10 +1,61 @@
 import { createContext, useState } from "react";
+import apiClient from "../utils/apiClient";
 
 // eslint-disable-next-line react-refresh/only-export-components
 export const CartContext = createContext();
 
 export default function CartProvider({ children }) {
   const [cart, setCart] = useState([]);
+  const [appliedVoucher, setAppliedVoucher] = useState(null);
+
+  // Hitung subtotal berdasarkan isi keranjang terbaru
+  const subtotal = cart.reduce(
+    (total, item) => total + Number(item.price) * item.jumlah,
+    0,
+  );
+
+  // Jika keranjang kosong atau tidak memenuhi minimal pembelian,
+  // voucher otomatis dibatalkan.
+  const voucherValid =
+    appliedVoucher &&
+    cart.length > 0 &&
+    subtotal >= Number(appliedVoucher.min_purchase);
+
+  const activeVoucher = voucherValid ? appliedVoucher : null;
+
+  // Hitung diskon secara dinamis
+  const discountAmount = (() => {
+    if (!activeVoucher) return 0;
+
+    if (activeVoucher.discount_type === "percentage") {
+      let hasil = subtotal * (Number(activeVoucher.discount_value) / 100);
+
+      if (activeVoucher.max_discount !== null) {
+        hasil = Math.min(hasil, Number(activeVoucher.max_discount));
+      }
+
+      return Math.round(Math.min(hasil, subtotal));
+    }
+
+    return Math.round(Math.min(Number(activeVoucher.discount_value), subtotal));
+  })();
+
+  // Terapkan voucher melalui API
+  const terapkanVoucher = async (code) => {
+    const response = await apiClient.post("/vouchers/validate", {
+      code,
+      subtotal,
+    });
+
+    setAppliedVoucher(response.data.data.voucher);
+
+    return response.data.message;
+  };
+
+  // Batalkan voucher
+  const hapusVoucher = () => {
+    setAppliedVoucher(null);
+  };
 
   // Tambah produk
   const tambahCart = (produk) => {
@@ -59,11 +110,16 @@ export default function CartProvider({ children }) {
     <CartContext.Provider
       value={{
         cart,
+        subtotal,
+        appliedVoucher: activeVoucher,
         tambahCart,
         kurangCart,
         ubahJumlah,
         hapusCart,
         clearCart,
+        discountAmount,
+        terapkanVoucher,
+        hapusVoucher,
       }}
     >
       {children}
