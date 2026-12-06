@@ -12,6 +12,8 @@ import ProdukPage from "./pages/adminpages/menuProduk/ProdukPage";
 import ProductForm from "./pages/adminpages/menuProduk/ProductForm";
 import ProductEdit from "./pages/adminpages/menuProduk/ProductEdit";
 
+import VoucherPage from "./pages/adminpages/menuVoucher/VoucherPage";
+
 import OutletPage from "./pages/adminpages/menuOutlet/OutletPage";
 import OutletForm from "./pages/adminpages/menuOutlet/OutletForm";
 import OutletEdit from "./pages/adminpages/menuOutlet/OutletEdit";
@@ -66,6 +68,8 @@ export default function App() {
           <Route path="add-account" element={<AkunForm />} />
           <Route path="edit-account/:id" element={<AkunEdit />} />
         </Route>
+
+        <Route path="/admin/voucher" element={<VoucherPage />} />
         
       </Route>
     </Routes>

@@ -13,6 +13,7 @@ import { CategoryProvider } from "./context/CategoryContext.jsx";
 import { TransactionProvider } from "./context/TransactionContext";
 import { OutletProvider } from "./context/OutletContext";
 import { AccountProvider } from "./context/AccountContext";
+import { VoucherProvider } from "./context/VoucherContext";
 
 const queryClient = new QueryClient();
 createRoot(document.getElementById("root")).render(
@@ -23,16 +24,18 @@ createRoot(document.getElementById("root")).render(
           <AccountProvider>
             <AuthProvider>
               <ProductProvider>
-                <TransactionProvider>
-                  <CategoryProvider>
-                    <CartProvider>
-                      <OutletProvider>
-                        <App />
-                        <Toaster position="top-right" reverseOrder={false} />
-                      </OutletProvider>
-                    </CartProvider>
-                  </CategoryProvider>
-                </TransactionProvider>
+                <VoucherProvider>
+                  <TransactionProvider>
+                    <CategoryProvider>
+                      <CartProvider>
+                        <OutletProvider>
+                          <App />
+                          <Toaster position="top-right" reverseOrder={false} />
+                        </OutletProvider>
+                      </CartProvider>
+                    </CategoryProvider>
+                  </TransactionProvider>
+                </VoucherProvider>
               </ProductProvider>
             </AuthProvider>
           </AccountProvider>

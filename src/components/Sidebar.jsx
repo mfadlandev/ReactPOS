@@ -51,6 +51,13 @@ export default function Sidebar({ sidebarOpen }) {
             Produk
           </Link>
 
+          <Link
+            to="/admin/voucher"
+            className="hover:bg-blue-50 hover:text-blue-600 p-3 rounded-xl font-medium transition duration-200"
+          >
+            Voucher
+          </Link>
+
           {isAdminPusat && (
             <Link
               to="/admin/outlet"
