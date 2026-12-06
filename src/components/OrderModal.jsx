@@ -1,15 +1,39 @@
 import { useContext, useState } from "react";
 import { CartContext } from "../context/CartContext";
+import { useTransactions } from "../context/TransactionContext";
 import toast from "react-hot-toast";
 
 export default function OrderModal({ onClose, nama, tipe, onOrder }) {
-  const { cart, subtotal, appliedVoucher, discountAmount } =
+  const { cart, subtotal, appliedVoucher, discountAmount, clearCart } =
     useContext(CartContext);
+
+  const { usePaymentStatus } = useTransactions();
 
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [paidAmount, setPaidAmount] = useState("");
   const [qrisData, setQrisData] = useState(null);
+  const [transactionId, setTransactionId] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  // Cek status pembayaran dari database Laravel
+  const {
+    data: paymentTransaction,
+    isLoading: checkingPayment,
+    isError: paymentError,
+  } = usePaymentStatus(transactionId);
+
+  const paymentStatus = (
+    paymentTransaction?.status ??
+    paymentTransaction?.transaction_status ??
+    paymentTransaction?.payment_status ??
+    ""
+  ).toLowerCase();
+
+  const isPaid = paymentStatus === "settlement";
+
+  const isFailed = ["expire", "deny", "cancel", "refund"].includes(
+    paymentStatus,
+  );
 
   const total = Math.max(0, subtotal - discountAmount);
   const bayar = Number(paidAmount || 0);
@@ -57,16 +81,23 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
       const response = await onOrder(orderData);
 
       if (paymentMethod === "qris") {
-        // Sesuaikan dengan struktur response backend.
-        const payment =
-          response?.payment ?? response?.data?.payment ?? response;
+        const payment = response?.payment;
 
         if (!payment?.qr_url) {
           toast.error("QRIS tidak ditemukan dari respons server.");
           return;
         }
 
+        const id = response?.data?.transaction_id;
+
+        if (!id) {
+          toast.error("ID transaksi tidak ditemukan.");
+          return;
+        }
+
         setQrisData(payment);
+        setTransactionId(id);
+
         toast.success("QRIS berhasil dibuat. Silakan lakukan pembayaran.");
         return;
       }
@@ -299,25 +330,65 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
                     </>
                   ) : (
                     <>
-                      <div className="flex justify-center">
-                        <img
-                          src={qrisData.qr_url}
-                          alt="QRIS Pembayaran"
-                          className="h-90 w-80 object-cover"
-                        />
-                      </div>
+                      {!isPaid && !isFailed && (
+                        <div className="flex justify-center">
+                          <img
+                            src={qrisData.qr_url}
+                            alt="QRIS Pembayaran"
+                            className="h-80 w-80 object-contain"
+                          />
+                        </div>
+                      )}
 
-                      <p className="mt-3 font-bold text-gray-800">
-                        Menunggu Pembayaran
-                      </p>
+                      {isPaid ? (
+                        <div className="rounded-xl bg-green-50 p-5">
+                          <div className="text-4xl text-green-600">✓</div>
 
-                      <p className="mt-1 text-xs text-gray-500">
-                        Silakan scan QRIS menggunakan aplikasi pembayaran.
-                      </p>
+                          <p className="mt-2 text-lg font-bold text-green-700">
+                            Pembayaran Berhasil!
+                          </p>
 
-                      <p className="mt-3 text-sm font-bold text-blue-600">
-                        {formatRupiah(total)}
-                      </p>
+                          <p className="mt-1 text-sm text-green-600">
+                            Transaksi sudah berhasil dibayar.
+                          </p>
+                        </div>
+                      ) : isFailed ? (
+                        <div className="rounded-xl bg-red-50 p-5">
+                          <p className="text-lg font-bold text-red-700">
+                            {paymentStatus === "expire"
+                              ? "QRIS Kedaluwarsa"
+                              : paymentStatus === "refund"
+                                ? "Pembayaran Dikembalikan"
+                                : "Pembayaran Gagal"}
+                          </p>
+
+                          <p className="mt-1 text-sm text-red-600">
+                            Status pembayaran: {paymentStatus}
+                          </p>
+                        </div>
+                      ) : (
+                        <>
+                          <p className="mt-3 font-bold text-gray-800">
+                            Menunggu Pembayaran
+                          </p>
+
+                          <p className="mt-1 text-xs text-gray-500">
+                            Silakan scan QRIS menggunakan aplikasi pembayaran.
+                          </p>
+
+                          <p className="mt-3 text-sm font-bold text-blue-600">
+                            {formatRupiah(total)}
+                          </p>
+
+                          <p className="mt-3 text-xs text-gray-400">
+                            {checkingPayment
+                              ? "Memeriksa status pembayaran..."
+                              : paymentError
+                                ? "Gagal memeriksa status. Akan dicoba kembali."
+                                : "Status pembayaran diperiksa otomatis."}
+                          </p>
+                        </>
+                      )}
                     </>
                   )}
                 </section>
@@ -345,10 +416,22 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
             {qrisData && (
               <button
                 type="button"
-                onClick={onClose}
-                className="w-full rounded-2xl border border-gray-300 bg-white px-5 py-4 font-bold text-gray-700 hover:bg-gray-100"
+                onClick={() => {
+                  if (isPaid) {
+                    window.print();
+                    clearCart();
+                    onClose();
+                  } else {
+                    onClose();
+                  }
+                }}
+                className={`w-full rounded-2xl px-5 py-4 font-bold transition ${
+                  isPaid
+                    ? "bg-green-600 text-white hover:bg-green-700"
+                    : "border border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
+                }`}
               >
-                Tutup
+                {isPaid ? "Cetak Struk" : "Tutup"}
               </button>
             )}
           </div>

@@ -2,7 +2,6 @@ import { createContext, useContext, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import apiClient from "../utils/apiClient";
 
-// Buat konteks
 const TransactionContext = createContext();
 
 export const TransactionProvider = ({ children }) => {
@@ -19,10 +18,9 @@ export const TransactionProvider = ({ children }) => {
   });
 
   // =========================
-  // TRANSACTION
+  // GET TRANSACTIONS
   // =========================
 
-  // GET TRANSACTIONS
   const getTransactions = async ({
     page = 1,
     limit = 8,
@@ -45,64 +43,101 @@ export const TransactionProvider = ({ children }) => {
     return res.data;
   };
 
-const {
-  data: transactionResponse,
-  isLoading,
-  isError,
-  isFetching,
-} = useQuery({
-  queryKey: ["transactions", transactionParams],
-  queryFn: () => getTransactions(transactionParams),
-  placeholderData: (previousData) => previousData,
-});
+  const {
+    data: transactionResponse,
+    isLoading,
+    isError,
+    isFetching,
+  } = useQuery({
+    queryKey: ["transactions", transactionParams],
+    queryFn: () => getTransactions(transactionParams),
+    placeholderData: (previousData) => previousData,
+  });
 
-// Data transaksi
-const transactions = transactionResponse?.data ?? [];
+  const transactions = transactionResponse?.data ?? [];
+  const pagination = transactionResponse;
 
-// Laravel paginator langsung menjadi pagination
-const pagination = transactionResponse;
-
+  // =========================
   // GET TRANSACTION DETAIL
+  // =========================
+
   const getTransactionById = async (id) => {
     const res = await apiClient.get(`/transactions/${id}`);
     return res.data.data;
   };
 
+  // =========================
+  // CEK STATUS PEMBAYARAN QRIS
+  // =========================
+
+  const usePaymentStatus = (transactionId) => {
+    return useQuery({
+      queryKey: ["paymentStatus", transactionId],
+      queryFn: async () => {
+        const data = await getTransactionById(transactionId);
+
+        console.log("STATUS TRANSAKSI DARI DATABASE:", data);
+
+        return data;
+      },
+      enabled: !!transactionId,
+      refetchInterval: (query) => {
+        const data = query.state.data;
+
+        const status =
+          data?.status ?? data?.transaction_status ?? data?.payment_status;
+
+        if (
+          ["settlement", "expire", "deny", "cancel", "refund"].includes(
+            status?.toLowerCase(),
+          )
+        ) {
+          return false;
+        }
+
+        return 3000;
+      },
+      refetchIntervalInBackground: true,
+    });
+  };
+
+  // =========================
   // ADD TRANSACTION
+  // =========================
+
   const addTransaction = async (formData) => {
     try {
       const response = await apiClient.post("/transactions", formData);
 
-      // Refresh daftar transaksi
       queryClient.invalidateQueries({
         queryKey: ["transactions"],
       });
 
-      // Stok produk berubah setelah transaksi dibuat
       queryClient.invalidateQueries({
         queryKey: ["products"],
       });
 
-      return response;
+      return response.data;
     } catch (error) {
       console.log("Gagal saat menambahkan transaksi");
       throw error;
     }
   };
 
+  // =========================
   // DELETE TRANSACTION
+  // =========================
+
   const deleteTransaction = useMutation({
     mutationFn: async (id) => {
       return await apiClient.delete(`/transactions/${id}`);
     },
 
     onSuccess: () => {
-      // Refresh daftar transaksi
       queryClient.invalidateQueries({
         queryKey: ["transactions"],
       });
 
-      // Stok produk dikembalikan oleh backend
       queryClient.invalidateQueries({
         queryKey: ["products"],
       });
@@ -112,21 +147,19 @@ const pagination = transactionResponse;
   return (
     <TransactionContext.Provider
       value={{
-        // TRANSACTION
         transactions,
         pagination,
         isLoading,
         isError,
         isFetching,
 
-        // PARAMS
         transactionParams,
         setTransactionParams,
 
-        // FUNCTIONS
         getTransactionById,
         addTransaction,
         deleteTransaction,
+        usePaymentStatus,
       }}
     >
       {children}
