@@ -9,12 +9,7 @@ export default function ButtonOrder({ nama, tipe }) {
   const [isOpen, setIsOpen] = useState(false);
 
   const handleOrder = async (orderData) => {
-    try {
-      const result = await addTransaction(orderData);
-      return result;
-    } catch (error) {
-      throw error;
-    }
+    return await addTransaction(orderData);
   };
 
   return (
