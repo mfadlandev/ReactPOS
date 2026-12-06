@@ -1,17 +1,29 @@
-import { useContext } from "react";
+
+import { useContext, useState } from "react";
 import { CartContext } from "../context/CartContext";
+import OrderModal from "./OrderModal";
 
-export default function ButtonOrder() {
+export default function ButtonOrder({ nama, tipe }) {
   const { cart } = useContext(CartContext);
-
-  const cartKosong = cart.length === 0;
+  const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <button
-      disabled={cartKosong}
-      className="mt-5 rounded-3xl shadow-xl border border-black/20 py-3.5 font-bold hover:bg-gray-200 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-    >
-      Place Order
-    </button>
+    <>
+      <button
+        disabled={cart.length === 0}
+        onClick={() => setIsOpen(true)}
+        className="mt-5 w-full rounded-3xl border border-black/20 py-3.5 font-bold shadow-xl transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40"
+      >
+        Place Order
+      </button>
+
+      {isOpen && (
+        <OrderModal
+          onClose={() => setIsOpen(false)}
+          nama={nama}
+          tipe={tipe}
+        />
+      )}
+    </>
   );
 }

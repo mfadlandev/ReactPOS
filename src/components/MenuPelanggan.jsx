@@ -1,9 +1,8 @@
 import { useState } from "react";
 import TipeOrder from "./TipeOrder";
 
-export default function MenuPelanggan({ tipe, setTipe }) {
+export default function MenuPelanggan({ tipe, setTipe, nama, setNama }) {
   const [edit, setEdit] = useState(true);
-  const [nama, setNama] = useState("");
 
   return (
     <div className="rounded-3xl shadow-xl border border-black/20 p-4 mb-4">
