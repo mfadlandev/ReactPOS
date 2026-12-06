@@ -1,4 +1,4 @@
-import { Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom"; 
 import MainLayout from "./layouts/MainLayout";
 import KasirPages from "./pages/kasir/KasirPage";
 import AdminLayout from "./layouts/AdminLayout";
