@@ -1,5 +1,6 @@
 import { useContext, useState } from "react";
 import { CartContext } from "../context/CartContext";
+import toast from "react-hot-toast";
 
 export default function OrderModal({ onClose, nama, tipe, onOrder }) {
   const { cart, subtotal, appliedVoucher, discountAmount } =
@@ -8,6 +9,7 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [paidAmount, setPaidAmount] = useState("");
   const [qrisData, setQrisData] = useState(null);
+  const [loading, setLoading] = useState(false);
 
   const total = Math.max(0, subtotal - discountAmount);
   const bayar = Number(paidAmount || 0);
@@ -25,12 +27,11 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
     setPaidAmount(String(nominal));
   };
 
-  const handleSubmit = () => {
-    if (paymentMethod === "cash" && bayar < total) return;
+  const handleSubmit = async () => {
+    if (loading) return;
 
-    // QRIS belum boleh dianggap lunas sebelum pembayaran diverifikasi backend.
-    if (paymentMethod === "qris") {
-      setQrisData(true);
+    if (paymentMethod === "cash" && bayar < total) {
+      toast.error("Uang yang diterima masih kurang.");
       return;
     }
 
@@ -38,17 +39,48 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
       customer_type: tipe,
       customer_name: String(nama || "").trim() || null,
       payment_method: paymentMethod,
-      paid_amount: bayar,
-      change_amount: change,
+      paid_amount: paymentMethod === "cash" ? bayar : 0,
+      change_amount: paymentMethod === "cash" ? change : 0,
       subtotal,
       discount_amount: discountAmount,
       total,
-      items: cart,
+      details: cart.map((item) => ({
+        product_id: item.id,
+        quantity: item.jumlah,
+      })),
       voucher: appliedVoucher,
     };
 
-    if (onOrder) {
-      onOrder(orderData);
+    try {
+      setLoading(true);
+
+      const response = await onOrder(orderData);
+
+      if (paymentMethod === "qris") {
+        // Sesuaikan dengan struktur response backend.
+        const payment =
+          response?.payment ?? response?.data?.payment ?? response;
+
+        if (!payment?.qr_url) {
+          toast.error("QRIS tidak ditemukan dari respons server.");
+          return;
+        }
+
+        setQrisData(payment);
+        toast.success("QRIS berhasil dibuat. Silakan lakukan pembayaran.");
+        return;
+      }
+
+      toast.success("Transaksi berhasil.");
+      onClose();
+    } catch (error) {
+      console.error("Order error:", error);
+
+      toast.error(
+        error?.response?.data?.message || "Transaksi gagal diproses.",
+      );
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -56,7 +88,7 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="relative flex max-h-[92vh] w-full max-w-5xl pb-5 flex-col overflow-hidden rounded-3xl bg-white shadow-2xl">
+      <div className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl bg-white pb-5 shadow-2xl">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-gray-100 px-6 py-4">
           <h2 className="text-xl font-bold text-gray-800">Struk Pesanan</h2>
@@ -64,17 +96,16 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
           <button
             type="button"
             onClick={onClose}
+            disabled={loading}
             className="rounded-lg px-2 text-2xl font-bold text-gray-500 hover:bg-gray-100 hover:text-black"
           >
             ×
           </button>
         </div>
 
-        {/* Isi Modal */}
-        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_auto] overflow-y-auto md:grid-cols-[1.3fr_0.9fr] md:grid-rows-1">
-          {/* BAGIAN KIRI */}
+        <div className="grid min-h-0 flex-1 grid-cols-1 grid-rows-[auto_auto] overflow-y-auto md:grid-cols-[1fr_1fr] md:grid-rows-1">
+          {/* Kiri */}
           <div className="flex min-h-0 flex-col border-b border-gray-100 p-6 md:border-b-0 md:border-r">
-            {/* Informasi Pelanggan */}
             <section className="shrink-0">
               <p className="text-sm text-gray-400">Nama Pelanggan</p>
 
@@ -87,7 +118,6 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
 
             <div className="my-5 shrink-0 border-t border-gray-200" />
 
-            {/* Detail Pesanan */}
             <section className="flex min-h-full flex-1 flex-col">
               <div className="mb-4 flex shrink-0 items-center justify-between">
                 <h3 className="font-bold text-gray-800">Detail Pesanan</h3>
@@ -97,7 +127,6 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
                 </span>
               </div>
 
-              {/* Daftar Produk Scroll */}
               <div className="max-h-[40vh] space-y-4 overflow-y-auto pr-2 md:max-h-none md:flex-1">
                 {cart.map((item) => (
                   <div
@@ -123,10 +152,10 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
             </section>
           </div>
 
-          {/* BAGIAN KANAN */}
+          {/* Kanan */}
           <div className="flex flex-col justify-between gap-6 bg-gray-50/70 p-6">
             <div className="space-y-5">
-              {/* Ringkasan Pembayaran */}
+              {/* Ringkasan */}
               <section className="space-y-3">
                 <h3 className="font-bold text-gray-800">
                   Ringkasan Pembayaran
@@ -161,27 +190,29 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
               <div className="border-t border-gray-200" />
 
               {/* Metode Pembayaran */}
-              <section>
-                <h3 className="mb-3 font-bold text-gray-800">
-                  Metode Pembayaran
-                </h3>
+              {!qrisData && (
+                <section>
+                  <h3 className="mb-3 font-bold text-gray-800">
+                    Metode Pembayaran
+                  </h3>
 
-                <select
-                  value={paymentMethod}
-                  onChange={(e) => {
-                    setPaymentMethod(e.target.value);
-                    setPaidAmount("");
-                    setQrisData(null);
-                  }}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold outline-none focus:border-blue-500"
-                >
-                  <option value="cash">Cash</option>
-                  <option value="qris">QRIS</option>
-                </select>
-              </section>
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => {
+                      setPaymentMethod(e.target.value);
+                      setPaidAmount("");
+                    }}
+                    disabled={loading}
+                    className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold outline-none focus:border-blue-500"
+                  >
+                    <option value="cash">Cash</option>
+                    <option value="qris">QRIS</option>
+                  </select>
+                </section>
+              )}
 
-              {/* Pembayaran Cash */}
-              {paymentMethod === "cash" && (
+              {/* Cash */}
+              {paymentMethod === "cash" && !qrisData && (
                 <>
                   <section>
                     <h3 className="mb-3 font-bold text-gray-800">
@@ -194,11 +225,10 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
                       value={paidAmount}
                       onChange={(e) => setPaidAmount(e.target.value)}
                       placeholder="Masukkan nominal uang"
-                      className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-lg font-bold outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                      className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-lg font-bold outline-none focus:border-blue-500"
                     />
                   </section>
 
-                  {/* Pecahan Uang */}
                   <section>
                     <p className="mb-3 text-sm font-semibold text-gray-600">
                       Nominal Cepat
@@ -226,7 +256,6 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
                     </div>
                   </section>
 
-                  {/* Kembalian */}
                   <section className="rounded-xl border border-gray-200 bg-white p-4">
                     <div className="flex items-center justify-between">
                       <span className="font-bold text-gray-800">Kembalian</span>
@@ -249,15 +278,15 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
                 </>
               )}
 
-              {/* Pembayaran QRIS */}
+              {/* QRIS */}
               {paymentMethod === "qris" && (
                 <section className="rounded-xl border border-gray-200 bg-white p-4 text-center">
                   {!qrisData ? (
                     <>
-                      <div className="flex justify-center">
-                        <div className="flex h-32 w-32 items-center justify-center rounded-xl bg-gray-100">
-                          <span className="text-sm text-gray-400">QRIS</span>
-                        </div>
+                      <div className="flex h-32 items-center justify-center rounded-xl bg-gray-100">
+                        <span className="text-sm text-gray-400">
+                          QRIS akan dibuat oleh Midtrans
+                        </span>
                       </div>
 
                       <p className="mt-3 font-semibold text-gray-800">
@@ -265,15 +294,17 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
                       </p>
 
                       <p className="mt-1 text-xs text-gray-500">
-                        Tekan Tampilkan QRIS untuk membuat pembayaran.
+                        Tekan tombol di bawah untuk membuat QRIS.
                       </p>
                     </>
                   ) : (
                     <>
-                      <div className="flex h-32 items-center justify-center rounded-xl bg-gray-100">
-                        <p className="text-sm text-gray-400">
-                          QRIS belum terhubung ke Midtrans
-                        </p>
+                      <div className="flex justify-center">
+                        <img
+                          src={qrisData.qr_url}
+                          alt="QRIS Pembayaran"
+                          className="h-90 w-80 object-cover"
+                        />
                       </div>
 
                       <p className="mt-3 font-bold text-gray-800">
@@ -281,8 +312,11 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
                       </p>
 
                       <p className="mt-1 text-xs text-gray-500">
-                        Tampilan ini masih simulasi. Belum ada pembayaran yang
-                        diproses.
+                        Silakan scan QRIS menggunakan aplikasi pembayaran.
+                      </p>
+
+                      <p className="mt-3 text-sm font-bold text-blue-600">
+                        {formatRupiah(total)}
                       </p>
                     </>
                   )}
@@ -290,19 +324,33 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
               )}
             </div>
 
-            {/* Tombol Order */}
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={paymentMethod === "cash" && bayar < total}
-              className="w-full rounded-2xl bg-blue-600 px-5 py-4 font-bold text-white shadow-lg transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300"
-            >
-              {paymentMethod === "cash"
-                ? "Order & Cetak Struk"
-                : qrisData
-                  ? "Menunggu Pembayaran"
-                  : "Tampilkan QRIS"}
-            </button>
+            {/* Tombol */}
+            {!qrisData && (
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={
+                  loading || (paymentMethod === "cash" && bayar < total)
+                }
+                className="w-full rounded-2xl bg-blue-600 px-5 py-4 font-bold text-white shadow-lg transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:bg-gray-300"
+              >
+                {loading
+                  ? "Memproses..."
+                  : paymentMethod === "cash"
+                    ? "Order & Cetak Struk"
+                    : "Buat QRIS"}
+              </button>
+            )}
+
+            {qrisData && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full rounded-2xl border border-gray-300 bg-white px-5 py-4 font-bold text-gray-700 hover:bg-gray-100"
+              >
+                Tutup
+              </button>
+            )}
           </div>
         </div>
       </div>
