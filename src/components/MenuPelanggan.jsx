@@ -10,7 +10,6 @@ export default function MenuPelanggan({ tipe, setTipe, nama, setNama }) {
         <div>
           <p className="font-bold">{nama || "Nama Pelanggan"}</p>
           <span>{tipe}</span>
-          <p className="text-xs text-gray-400">Order Number: 2</p>
         </div>
 
         <button
