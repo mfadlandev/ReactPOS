@@ -51,6 +51,12 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
     setPaidAmount(String(nominal));
   };
 
+  const handleCashSuccess = () => {
+    window.print();
+    clearCart();
+    onClose();
+  };
+
   const handleSubmit = async () => {
     if (loading) return;
 
@@ -103,7 +109,7 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
       }
 
       toast.success("Transaksi berhasil.");
-      onClose();
+      handleCashSuccess();
     } catch (error) {
       console.error("Order error:", error);
 

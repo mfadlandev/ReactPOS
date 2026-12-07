@@ -215,16 +215,21 @@ export default function TransaksiDetail() {
 
           <div className="space-y-4">
             <div className="flex justify-between gap-4 text-sm">
-              <span className="text-gray-500">Total Belanja</span>
-
+              <span className="text-gray-500">Subtotal</span>
               <span className="font-semibold text-gray-800">
-                {formatRupiah(transaction.total)}
+                {formatRupiah(transaction.subtotal)}
+              </span>
+            </div>
+
+            <div className="flex justify-between gap-4 text-sm">
+              <span className="text-gray-500">Diskon Voucher</span>
+              <span className="font-semibold text-green-600">
+                - {formatRupiah(transaction.discount_amount)}
               </span>
             </div>
 
             <div className="flex justify-between gap-4 text-sm">
               <span className="text-gray-500">Uang Dibayar</span>
-
               <span className="font-semibold text-gray-800">
                 {formatRupiah(transaction.paid_amount)}
               </span>
@@ -232,7 +237,6 @@ export default function TransaksiDetail() {
 
             <div className="flex justify-between gap-4 text-sm">
               <span className="text-gray-500">Kembalian</span>
-
               <span className="font-semibold text-green-600">
                 {formatRupiah(transaction.change_amount)}
               </span>
