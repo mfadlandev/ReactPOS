@@ -66,8 +66,8 @@ export default function OrderModal({ onClose, nama, tipe, onOrder }) {
     }
 
     const orderData = {
-      customer_type: tipe,
       customer_name: String(nama || "").trim() || null,
+      order_type: tipe,
       payment_method: paymentMethod,
       paid_amount: paymentMethod === "cash" ? bayar : 0,
       change_amount: paymentMethod === "cash" ? change : 0,

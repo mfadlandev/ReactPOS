@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAccounts } from "../../../context/AccountContext";
@@ -11,14 +11,6 @@ export default function AkunEdit() {
 
   const { getAccountById, updateAccount, getRoles } = useAccounts();
   const { getCurrentUser, getOutlets } = useProducts();
-
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    password: "",
-    role_id: "",
-    outlet_id: "",
-  });
 
   // USER LOGIN
   const { data: userResponse, isLoading: loadingUser } = useQuery({
@@ -66,37 +58,46 @@ export default function AkunEdit() {
     ? outletsResponse
     : (outletsResponse?.data ?? []);
 
-  // ISI FORM DARI DATA AKUN
-  useEffect(() => {
-    if (accountResponse) {
-      setFormData({
+  // FORM DATA
+  const [formData, setFormData] = useState(null);
+
+  // Inisialisasi form dari data React Query
+  const initialFormData = accountResponse
+    ? {
         name: accountResponse.name ?? "",
         email: accountResponse.email ?? "",
         password: "",
         role_id: String(accountResponse.role_id ?? ""),
         outlet_id: String(accountResponse.outlet_id ?? ""),
-      });
-    }
-  }, [accountResponse]);
+      }
+    : null;
 
-  const selectedRole = roles.find(
-    (role) => String(role.id) === String(formData.role_id),
-  );
+  // Gunakan state form jika sudah tersedia.
+  // Jika belum, gunakan data awal dari server.
+  const currentFormData = formData ?? initialFormData;
 
   // HANDLE CHANGE
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-      ...(name === "role_id" &&
-      roles.find((role) => String(role.id) === String(value))?.name ===
-        "admin_pusat"
-        ? { outlet_id: "" }
-        : {}),
-    }));
+    setFormData((prev) => {
+      const current = prev ?? initialFormData;
+
+      return {
+        ...current,
+        [name]: value,
+        ...(name === "role_id" &&
+        roles.find((role) => String(role.id) === String(value))?.name ===
+          "admin_pusat"
+          ? { outlet_id: "" }
+          : {}),
+      };
+    });
   };
+
+  const selectedRole = roles.find(
+    (role) => String(role.id) === String(currentFormData?.role_id),
+  );
 
   // SUBMIT
   const handleSubmit = async (e) => {
@@ -104,20 +105,20 @@ export default function AkunEdit() {
 
     try {
       const payload = {
-        name: formData.name,
-        email: formData.email,
-        role_id: Number(formData.role_id),
+        name: currentFormData.name,
+        email: currentFormData.email,
+        role_id: Number(currentFormData.role_id),
       };
 
-      if (formData.password) {
-        payload.password = formData.password;
+      if (currentFormData.password) {
+        payload.password = currentFormData.password;
       }
 
       if (isAdminPusat) {
         payload.outlet_id =
           selectedRole?.name === "admin_pusat"
             ? null
-            : Number(formData.outlet_id);
+            : Number(currentFormData.outlet_id);
       }
 
       await updateAccount({
@@ -141,7 +142,7 @@ export default function AkunEdit() {
     return <p className="text-gray-500">Memuat data akun...</p>;
   }
 
-  if (isError || !accountResponse) {
+  if (isError || !accountResponse || !currentFormData) {
     return (
       <div className="rounded-xl bg-red-50 p-5 text-red-600">
         Data akun tidak ditemukan atau gagal dimuat.
@@ -168,7 +169,7 @@ export default function AkunEdit() {
           <input
             type="text"
             name="name"
-            value={formData.name}
+            value={currentFormData.name}
             onChange={handleChange}
             required
             className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
@@ -184,7 +185,7 @@ export default function AkunEdit() {
           <input
             type="email"
             name="email"
-            value={formData.email}
+            value={currentFormData.email}
             onChange={handleChange}
             required
             className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
@@ -200,7 +201,7 @@ export default function AkunEdit() {
           <input
             type="password"
             name="password"
-            value={formData.password}
+            value={currentFormData.password}
             onChange={handleChange}
             minLength={6}
             placeholder="Kosongkan jika tidak ingin mengubah password"
@@ -216,7 +217,7 @@ export default function AkunEdit() {
 
           <select
             name="role_id"
-            value={formData.role_id}
+            value={currentFormData.role_id}
             onChange={handleChange}
             required
             className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
@@ -240,7 +241,7 @@ export default function AkunEdit() {
 
             <select
               name="outlet_id"
-              value={formData.outlet_id}
+              value={currentFormData.outlet_id}
               onChange={handleChange}
               disabled={loadingOutlets || selectedRole?.name === "admin_pusat"}
               required={selectedRole?.name !== "admin_pusat"}
