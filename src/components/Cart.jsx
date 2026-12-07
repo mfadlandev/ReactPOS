@@ -18,6 +18,9 @@ export default function Cart() {
   const [selectedTransaction, setSelectedTransaction] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
 
+  // State konfirmasi clear keranjang
+  const [showConfirm, setShowConfirm] = useState(false);
+
   const previousParams = useRef(null);
 
   // Tanggal lokal YYYY-MM-DD
@@ -88,6 +91,12 @@ export default function Cart() {
     }
   };
 
+  // Konfirmasi clear keranjang
+  const handleClearCart = () => {
+    clearCart();
+    setShowConfirm(false);
+  };
+
   const detailItems = selectedTransaction?.details || [];
 
   return (
@@ -106,8 +115,8 @@ export default function Cart() {
 
             {cart.length > 0 && (
               <button
-                onClick={clearCart}
-                className="text-sm font-semibold text-red-500 hover:text-red-700"
+                onClick={() => setShowConfirm(true)}
+                className="text-sm font-semibold text-white hover:bg-red-600 border rounded-xl p-2 bg-red-500 transition"
               >
                 Clear Keranjang
               </button>
@@ -178,6 +187,49 @@ export default function Cart() {
           )}
         </div>
       </div>
+
+      {/* MODAL KONFIRMASI CLEAR KERANJANG */}
+      {showConfirm && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 animate-in fade-in zoom-in duration-200">
+            {/* Icon */}
+            <div className="flex justify-center mb-4">
+              <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center">
+                <span className="text-3xl">🗑️</span>
+              </div>
+            </div>
+
+            {/* Judul dan pesan */}
+            <div className="text-center mb-6">
+              <h2 className="text-xl font-bold text-gray-800">
+                Kosongkan Keranjang?
+              </h2>
+
+              <p className="text-sm text-gray-500 mt-2">
+                Apakah kamu yakin ingin menghapus semua produk dari keranjang?
+                Tindakan ini tidak dapat dibatalkan.
+              </p>
+            </div>
+
+            {/* Tombol */}
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowConfirm(false)}
+                className="flex-1 py-3 rounded-xl border border-gray-300 text-gray-700 font-semibold hover:bg-gray-100 transition"
+              >
+                Batal
+              </button>
+
+              <button
+                onClick={handleClearCart}
+                className="flex-1 py-3 rounded-xl bg-red-500 text-white font-semibold hover:bg-red-600 transition"
+              >
+                Ya, Kosongkan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* MODAL RIWAYAT TRANSAKSI */}
       {showHistory && (
@@ -364,12 +416,10 @@ export default function Cart() {
                           {transaction.invoice_number}
                         </p>
 
-                        {/* Nama pelanggan */}
                         <p className="text-sm font-semibold mt-1">
                           {transaction.customer_name || "Pelanggan Umum"}
                         </p>
 
-                        {/* Tipe order dan tanggal */}
                         <div className="flex flex-wrap items-center gap-2 mt-1">
                           <span className="text-xs bg-blue-50 text-blue-600 px-2 py-1 rounded-md">
                             {transaction.order_type || "-"}
@@ -380,7 +430,6 @@ export default function Cart() {
                           </span>
                         </div>
 
-                        {/* Pembayaran */}
                         <p className="text-xs text-gray-500 mt-1 uppercase">
                           {transaction.payment_method} •{" "}
                           {transaction.transaction_status}
