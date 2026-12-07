@@ -4,6 +4,7 @@ import { useAccounts } from "../../../context/AccountContext";
 import { useProducts } from "../../../context/ProductContext";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
+import ActionButtons from "../../../components/ActionButton";
 
 export default function AkunPage() {
   const {
@@ -223,17 +224,13 @@ export default function AkunPage() {
 
   // DELETE
   const handleDelete = async (id) => {
-    const confirmed = window.confirm(
-      "Apakah kamu yakin ingin menghapus akun ini?",
-    );
-
-    if (!confirmed) return;
-
     try {
       await deleteAccount(id);
       toast.success("Akun berhasil dihapus");
     } catch (error) {
       toast.error(error.response?.data?.message ?? "Gagal menghapus akun");
+
+      throw error;
     }
   };
 
@@ -464,21 +461,16 @@ export default function AkunPage() {
 
                   <td className="px-5 py-4">
                     <div className="flex items-center justify-center gap-2">
-                      <button
-                        onClick={() =>
-                          navigate(`/admin/edit-account/${account.id}`)
-                        }
-                        className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-100"
-                      >
-                        Edit
-                      </button>
-
-                      <button
-                        onClick={() => handleDelete(account.id)}
-                        className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100"
-                      >
-                        Hapus
-                      </button>
+                      <td className="px-5 py-4">
+                        <ActionButtons
+                          onEdit={() =>
+                            navigate(`/admin/edit-account/${account.id}`)
+                          }
+                          onDelete={() => handleDelete(account.id)}
+                          deleteTitle="Hapus Akun?"
+                          deleteMessage={`Apakah kamu yakin ingin menghapus akun ${account.name}?`}
+                        />
+                      </td>
                     </div>
                   </td>
                 </tr>

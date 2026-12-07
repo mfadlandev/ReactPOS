@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useProducts } from "../../../context/ProductContext";
 import toast from "react-hot-toast";
+import ActionButtons from "../../../components/ActionButton";
 
 export default function AdminDashboard() {
   const {
@@ -19,6 +20,7 @@ export default function AdminDashboard() {
 
   const [keyword, setKeyword] = useState("");
   const [category, setCategory] = useState("");
+  const navigate = useNavigate();
 
   const [selectedOutlet, setSelectedOutlet] = useState("");
 
@@ -111,12 +113,6 @@ export default function AdminDashboard() {
   // DELETE PRODUCT
 
   const handleDelete = async (id) => {
-    const confirmDelete = window.confirm(
-      "Apakah kamu yakin ingin menghapus produk ini?",
-    );
-
-    if (!confirmDelete) return;
-
     try {
       await deleteProduct.mutateAsync(id);
 
@@ -129,6 +125,8 @@ export default function AdminDashboard() {
         "Terjadi kesalahan saat menghapus produk";
 
       toast.error(message);
+
+      throw error;
     }
   };
 
@@ -405,19 +403,17 @@ export default function AdminDashboard() {
                     {/* Aksi */}
                     <td className="px-5 py-4">
                       <div className="flex items-center justify-center gap-2">
-                        <Link
-                          to={`/admin/edit-product/${productId}`}
-                          className="px-3 py-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 font-semibold text-xs transition"
-                        >
-                          Edit
-                        </Link>
-
-                        <button
-                          onClick={() => handleDelete(productId)}
-                          className="px-3 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 font-semibold text-xs transition"
-                        >
-                          Hapus
-                        </button>
+                        <td className="px-5 py-4">
+                          <ActionButtons
+                            onEdit={() =>
+                              navigate(`/admin/edit-product/${p.id}`)
+                            }
+                            onDelete={() => handleDelete(p.id)}
+                            isDeleting={deleteProduct.isPending}
+                            deleteTitle="Hapus Produk?"
+                            deleteMessage={`Apakah kamu yakin ingin menghapus produk ${p.name}?`}
+                          />
+                        </td>
                       </div>
                     </td>
                   </tr>

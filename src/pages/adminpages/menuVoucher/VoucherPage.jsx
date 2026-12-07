@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useVouchers } from "../../../context/VoucherContext";
 import toast from "react-hot-toast";
+import ActionButtons from "../../../components/ActionButton";
 
 export default function VoucherPage() {
   const navigate = useNavigate();
@@ -9,11 +10,11 @@ export default function VoucherPage() {
   const {
     vouchers,
     pagination,
-    setVoucherParams,
     isLoading,
     isError,
     isFetching,
     deleteVoucher,
+    setVoucherParams,
   } = useVouchers();
 
   const [keyword, setKeyword] = useState("");
@@ -52,17 +53,17 @@ export default function VoucherPage() {
 
   // HAPUS VOUCHER
   const handleDelete = async (id) => {
-    const confirmed = window.confirm(
-      "Apakah kamu yakin ingin menghapus voucher ini?",
-    );
-
-    if (!confirmed) return;
-
     try {
       await deleteVoucher(id);
+
       toast.success("Voucher berhasil dihapus");
     } catch (error) {
-      toast.error(error.response?.data?.message || "Gagal menghapus voucher");
+      const message =
+        error.response?.data?.message || "Gagal menghapus voucher";
+
+      toast.error(message);
+
+      throw error;
     }
   };
 
@@ -312,23 +313,18 @@ export default function VoucherPage() {
                     {/* AKSI */}
                     <td className="px-5 py-4">
                       <div className="flex items-center justify-center gap-2">
-                        <button
-                          onClick={() =>
-                            navigate(
-                              `/admin/edit-voucher/${voucher.voucher_id}`,
-                            )
-                          }
-                          className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-100"
-                        >
-                          Edit
-                        </button>
-
-                        <button
-                          onClick={() => handleDelete(voucher.voucher_id)}
-                          className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100"
-                        >
-                          Hapus
-                        </button>
+                        <td className="px-5 py-4">
+                          <ActionButtons
+                            onEdit={() =>
+                              navigate(
+                                `/admin/edit-voucher/${voucher.voucher_id}`,
+                              )
+                            }
+                            onDelete={() => handleDelete(voucher.voucher_id)}
+                            deleteTitle="Hapus Voucher?"
+                            deleteMessage={`Apakah kamu yakin ingin menghapus voucher ${voucher.code}?`}
+                          />
+                        </td>
                       </div>
                     </td>
                   </tr>

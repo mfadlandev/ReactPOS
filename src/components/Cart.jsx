@@ -116,7 +116,7 @@ export default function Cart() {
             {cart.length > 0 && (
               <button
                 onClick={() => setShowConfirm(true)}
-                className="text-sm font-semibold text-white hover:bg-red-600 border rounded-xl p-2 bg-red-500 transition"
+                className="text-sm font-semibold text-red-600 hover:cursor-pointer hover:text-red-400 rounded-xl"
               >
                 Clear Keranjang
               </button>

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useProducts } from "../../../context/ProductContext";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import ActionButtons from "../../../components/ActionButton";
 
 export default function KategoriPage() {
   const { getCategories, getCurrentUser, getOutlets, deleteCategory } =
@@ -104,16 +105,13 @@ export default function KategoriPage() {
 
   // HAPUS KATEGORI
   const handleDelete = async (categoryId) => {
-    const confirmed = window.confirm("Yakin ingin menghapus kategori ini?");
-
-    if (!confirmed) return;
-
     try {
       await deleteCategory(categoryId);
-
       toast.success("Kategori berhasil dihapus");
     } catch (error) {
       toast.error(error.response?.data?.message ?? "Gagal menghapus kategori");
+
+      throw error;
     }
   };
 
@@ -325,23 +323,16 @@ export default function KategoriPage() {
 
                     <td className="px-5 py-4">
                       <div className="flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigate(`/admin/edit-category/${categoryId}`)
-                          }
-                          className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-100"
-                        >
-                          Edit
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(categoryId)}
-                          className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100"
-                        >
-                          Hapus
-                        </button>
+                        <td className="px-5 py-4">
+                          <ActionButtons
+                            onEdit={() =>
+                              navigate(`/admin/edit-category/${categoryId}`)
+                            }
+                            onDelete={() => handleDelete(categoryId)}
+                            deleteTitle="Hapus Kategori?"
+                            deleteMessage={`Apakah kamu yakin ingin menghapus kategori ${categoryName}?`}
+                          />
+                        </td>
                       </div>
                     </td>
                   </tr>
