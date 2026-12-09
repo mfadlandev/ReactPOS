@@ -4,6 +4,7 @@ import { useProducts } from "../../../context/ProductContext";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import ActionButtons from "../../../components/ActionButton";
+import SearchFilter from "../../../components/SearchFilter";
 
 export default function KategoriPage() {
   const { getCategories, getCurrentUser, getOutlets, deleteCategory } =
@@ -11,14 +12,15 @@ export default function KategoriPage() {
 
   const navigate = useNavigate();
 
-  // State search dan filter outlet
+  // STATE SEARCH DAN FILTER
   const [keyword, setKeyword] = useState("");
   const [selectedOutlet, setSelectedOutlet] = useState("");
 
+  // PAGINATION
   const [currentPage, setCurrentPage] = useState(1);
   const perPage = 8;
 
-  // Ambil data user yang sedang login
+  // CURRENT USER
   const { data: userResponse, isLoading: loadingUser } = useQuery({
     queryKey: ["currentUser"],
     queryFn: getCurrentUser,
@@ -26,10 +28,9 @@ export default function KategoriPage() {
 
   const currentUser = userResponse?.data ?? userResponse;
   const roleName = currentUser?.role?.name ?? currentUser?.role;
-
   const isAdminPusat = roleName === "admin_pusat";
 
-  // Ambil kategori
+  // GET CATEGORIES
   const {
     data: categories = [],
     isLoading,
@@ -41,7 +42,7 @@ export default function KategoriPage() {
     enabled: !loadingUser,
   });
 
-  // Ambil outlet khusus admin pusat
+  // GET OUTLETS
   const {
     data: outlets = [],
     isLoading: loadingOutlets,
@@ -52,14 +53,14 @@ export default function KategoriPage() {
     enabled: !loadingUser && isAdminPusat,
   });
 
-  // Normalisasi data
+  // NORMALISASI DATA
   const categoryList = Array.isArray(categories)
     ? categories
     : (categories?.data ?? []);
 
   const outletList = Array.isArray(outlets) ? outlets : (outlets?.data ?? []);
 
-  // Cari nama outlet berdasarkan outlet_id
+  // NAMA OUTLET
   const getOutletName = (outletId) => {
     const outlet = outletList.find(
       (item) => Number(item.id) === Number(outletId),
@@ -68,16 +69,14 @@ export default function KategoriPage() {
     return outlet?.name ?? `Outlet ID ${outletId ?? "-"}`;
   };
 
-  // SEARCH DAN FILTER OUTLET
+  // SEARCH DAN FILTER
   const filteredCategories = categoryList.filter((cat) => {
     const categoryName = cat.category ?? cat.name ?? "";
 
-    // Filter berdasarkan nama kategori
     const matchKeyword = categoryName
       .toLowerCase()
       .includes(keyword.toLowerCase());
 
-    // Filter berdasarkan outlet
     const matchOutlet =
       !selectedOutlet || Number(cat.outlet_id) === Number(selectedOutlet);
 
@@ -88,7 +87,6 @@ export default function KategoriPage() {
   const totalData = filteredCategories.length;
   const totalPages = Math.ceil(totalData / perPage);
 
-  // Halaman yang digunakan, disesuaikan dengan jumlah halaman
   const safeCurrentPage = Math.min(currentPage, Math.max(totalPages, 1));
 
   const paginatedCategories = filteredCategories.slice(
@@ -96,7 +94,19 @@ export default function KategoriPage() {
     safeCurrentPage * perPage,
   );
 
-  // RESET SEARCH DAN FILTER
+  // HANDLER SEARCH
+  const handleKeywordChange = (value) => {
+    setKeyword(value);
+    setCurrentPage(1);
+  };
+
+  // HANDLER FILTER OUTLET
+  const handleOutletChange = (value) => {
+    setSelectedOutlet(value);
+    setCurrentPage(1);
+  };
+
+  // RESET FILTER
   const handleReset = () => {
     setKeyword("");
     setSelectedOutlet("");
@@ -192,66 +202,31 @@ export default function KategoriPage() {
         </div>
       </div>
 
-      {/* SEARCH DAN FILTER */}
-      <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-        <div className="mb-4">
-          <h2 className="font-bold text-gray-800">Cari dan Filter Kategori</h2>
-
-          <p className="mt-1 text-sm text-gray-400">
-            Cari kategori berdasarkan nama atau outlet.
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-3 lg:flex-row">
-          {/* SEARCH */}
-          <div className="flex-1">
-            <input
-              type="text"
-              value={keyword}
-              onChange={(e) => {
-                setKeyword(e.target.value);
-                setCurrentPage(1);
-              }}
-              placeholder="Cari nama kategori..."
-              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-            />
-          </div>
-
-          {/* FILTER OUTLET: ADMIN PUSAT */}
-          {isAdminPusat && (
-            <div className="w-full lg:w-64">
-              <select
-                value={selectedOutlet}
-                onChange={(e) => {
-                  setSelectedOutlet(e.target.value);
-                  setCurrentPage(1);
-                }}
-                disabled={errorOutlets}
-                className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-gray-100"
-              >
-                <option value="">
-                  {errorOutlets ? "Gagal memuat outlet" : "Semua Outlet"}
-                </option>
-
-                {outletList.map((outlet) => (
-                  <option key={outlet.id} value={outlet.id}>
-                    {outlet.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* RESET */}
-          <button
-            type="button"
-            onClick={handleReset}
-            className="rounded-xl bg-gray-100 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-200"
-          >
-            Reset
-          </button>
-        </div>
-      </div>
+      {/* SEARCH FILTER REUSABLE */}
+      <SearchFilter
+        keyword={keyword}
+        onKeywordChange={handleKeywordChange}
+        placeholder="Cari nama kategori..."
+        filters={
+          isAdminPusat
+            ? [
+                {
+                  key: "outlet",
+                  value: selectedOutlet,
+                  onChange: handleOutletChange,
+                  placeholder: errorOutlets
+                    ? "Gagal memuat outlet"
+                    : "Semua Outlet",
+                  options: outletList.map((outlet) => ({
+                    value: outlet.id,
+                    label: outlet.name,
+                  })),
+                },
+              ]
+            : []
+        }
+        onReset={handleReset}
+      />
 
       {/* TABLE */}
       <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
@@ -300,19 +275,16 @@ export default function KategoriPage() {
 
                 return (
                   <tr key={categoryId} className="transition hover:bg-gray-50">
-                    {/* Nomor */}
                     <td className="px-5 py-4 text-gray-400">
-                      {(currentPage - 1) * perPage + index + 1}
+                      {(safeCurrentPage - 1) * perPage + index + 1}
                     </td>
 
-                    {/* Nama Kategori */}
                     <td className="px-5 py-4">
                       <p className="font-semibold text-gray-800">
                         {categoryName}
                       </p>
                     </td>
 
-                    {/* Outlet */}
                     {isAdminPusat && (
                       <td className="px-5 py-4">
                         <span className="rounded-lg bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-600">
@@ -322,18 +294,14 @@ export default function KategoriPage() {
                     )}
 
                     <td className="px-5 py-4">
-                      <div className="flex items-center justify-center gap-2">
-                        <td className="px-5 py-4">
-                          <ActionButtons
-                            onEdit={() =>
-                              navigate(`/admin/edit-category/${categoryId}`)
-                            }
-                            onDelete={() => handleDelete(categoryId)}
-                            deleteTitle="Hapus Kategori?"
-                            deleteMessage={`Apakah kamu yakin ingin menghapus kategori ${categoryName}?`}
-                          />
-                        </td>
-                      </div>
+                      <ActionButtons
+                        onEdit={() =>
+                          navigate(`/admin/edit-category/${categoryId}`)
+                        }
+                        onDelete={() => handleDelete(categoryId)}
+                        deleteTitle="Hapus Kategori?"
+                        deleteMessage={`Apakah kamu yakin ingin menghapus kategori ${categoryName}?`}
+                      />
                     </td>
                   </tr>
                 );
@@ -359,17 +327,16 @@ export default function KategoriPage() {
           </table>
         </div>
 
-        {/* FOOTER */}
         {/* FOOTER DAN PAGINATION */}
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-gray-100 p-5">
+        <div className="flex flex-col items-center justify-between gap-4 border-t border-gray-100 p-5 sm:flex-row">
           <p className="text-sm text-gray-400">
             Menampilkan{" "}
             <span className="font-semibold text-gray-700">
-              {totalData === 0 ? 0 : (currentPage - 1) * perPage + 1}
+              {totalData === 0 ? 0 : (safeCurrentPage - 1) * perPage + 1}
             </span>{" "}
             sampai{" "}
             <span className="font-semibold text-gray-700">
-              {Math.min(currentPage * perPage, totalData)}
+              {Math.min(safeCurrentPage * perPage, totalData)}
             </span>{" "}
             dari{" "}
             <span className="font-semibold text-gray-700">{totalData}</span>{" "}
@@ -378,21 +345,21 @@ export default function KategoriPage() {
 
           <div className="flex items-center gap-3">
             <button
-              disabled={currentPage <= 1}
+              disabled={safeCurrentPage <= 1}
               onClick={() => setCurrentPage((prev) => prev - 1)}
-              className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition"
+              className="rounded-xl bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Sebelumnya
             </button>
 
             <span className="text-sm font-semibold text-gray-700">
-              {currentPage} / {Math.max(totalPages, 1)}
+              {safeCurrentPage} / {Math.max(totalPages, 1)}
             </span>
 
             <button
-              disabled={currentPage >= totalPages || totalPages === 0}
+              disabled={safeCurrentPage >= totalPages || totalPages === 0}
               onClick={() => setCurrentPage((prev) => prev + 1)}
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition"
+              className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Berikutnya
             </button>

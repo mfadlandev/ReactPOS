@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useOutlets } from "../../../context/OutletContext";
 import toast from "react-hot-toast";
 import ActionButtons from "../../../components/ActionButton";
+import SearchFilter from "../../../components/SearchFilter";
 
 export default function OutletPage() {
   const { outlets, isLoading, isError, isFetching, deleteOutlet } =
@@ -13,7 +14,7 @@ export default function OutletPage() {
 
   // LIVE SEARCH
   const filteredOutlets = outlets?.filter((outlet) => {
-    const search = keyword.toLowerCase();
+    const search = keyword.toLowerCase().trim();
 
     return (
       outlet.name?.toLowerCase().includes(search) ||
@@ -26,6 +27,7 @@ export default function OutletPage() {
   const handleDelete = async (id) => {
     try {
       await deleteOutlet.mutateAsync(id);
+
       toast.success("Outlet berhasil dihapus");
     } catch (error) {
       const message =
@@ -37,18 +39,40 @@ export default function OutletPage() {
     }
   };
 
+  // RESET SEARCH
+  const handleReset = () => {
+    setKeyword("");
+  };
+
+  // STATISTIK
+  const totalOutlets = outlets?.length ?? 0;
+
+  const totalProducts =
+    outlets?.reduce(
+      (total, outlet) => total + Number(outlet.products_count ?? 0),
+      0,
+    ) ?? 0;
+
+  const totalCategories =
+    outlets?.reduce(
+      (total, outlet) => total + Number(outlet.categories_count ?? 0),
+      0,
+    ) ?? 0;
+
   // LOADING
   if (isLoading) {
     return (
       <div className="space-y-5 animate-pulse">
-        <div className="h-8 w-48 bg-gray-200 rounded-lg" />
+        <div className="h-8 w-48 rounded-lg bg-gray-200" />
+
         <div className="grid grid-cols-3 gap-4">
-          <div className="h-28 bg-gray-100 rounded-2xl" />
-          <div className="h-28 bg-gray-100 rounded-2xl" />
-          <div className="h-28 bg-gray-100 rounded-2xl" />
+          <div className="h-28 rounded-2xl bg-gray-100" />
+          <div className="h-28 rounded-2xl bg-gray-100" />
+          <div className="h-28 rounded-2xl bg-gray-100" />
         </div>
-        <div className="h-16 bg-gray-100 rounded-2xl" />
-        <div className="h-72 bg-gray-100 rounded-2xl" />
+
+        <div className="h-16 rounded-2xl bg-gray-100" />
+        <div className="h-72 rounded-2xl bg-gray-100" />
       </div>
     );
   }
@@ -56,9 +80,10 @@ export default function OutletPage() {
   // ERROR
   if (isError) {
     return (
-      <div className="bg-red-50 border border-red-100 rounded-2xl p-6 text-center">
+      <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
         <p className="font-semibold text-red-600">Gagal memuat data outlet</p>
-        <p className="text-sm text-red-400 mt-1">
+
+        <p className="mt-1 text-sm text-red-400">
           Silakan coba refresh halaman.
         </p>
       </div>
@@ -68,20 +93,20 @@ export default function OutletPage() {
   return (
     <div className="space-y-6">
       {/* HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-extrabold text-gray-800">
             Manajemen Outlet
           </h1>
 
-          <p className="text-sm text-gray-400 mt-1">
+          <p className="mt-1 text-sm text-gray-400">
             Kelola informasi dan data seluruh outlet.
           </p>
         </div>
 
         <Link
           to="/admin/add-outlet"
-          className="inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-xl font-semibold shadow-sm shadow-blue-200 transition"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700"
         >
           <span className="text-lg">+</span>
           Tambah Outlet
@@ -89,102 +114,85 @@ export default function OutletPage() {
       </div>
 
       {/* STATISTIK */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        {/* Total Outlet */}
-        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {/* TOTAL OUTLET */}
+        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">Total Outlet</p>
 
-          <h2 className="text-2xl font-extrabold text-gray-800 mt-4">
-            {outlets?.length ?? 0}
+          <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
+            {totalOutlets}
           </h2>
 
-          <p className="text-xs text-gray-400 mt-1">Outlet terdaftar</p>
+          <p className="mt-1 text-xs text-gray-400">Outlet terdaftar</p>
         </div>
 
-        {/* Total Produk */}
-        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+        {/* TOTAL PRODUK */}
+        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">Total Produk</p>
 
-          <h2 className="text-2xl font-extrabold text-gray-800 mt-4">
-            {outlets?.reduce(
-              (total, outlet) => total + Number(outlet.products_count ?? 0),
-              0,
-            )}
+          <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
+            {totalProducts}
           </h2>
 
-          <p className="text-xs text-gray-400 mt-1">Produk seluruh outlet</p>
+          <p className="mt-1 text-xs text-gray-400">Produk seluruh outlet</p>
         </div>
 
-        {/* Total Kategori */}
-        <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
+        {/* TOTAL KATEGORI */}
+        <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">Total Kategori</p>
 
-          <h2 className="text-2xl font-extrabold text-gray-800 mt-4">
-            {outlets?.reduce(
-              (total, outlet) => total + Number(outlet.categories_count ?? 0),
-              0,
-            )}
+          <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
+            {totalCategories}
           </h2>
 
-          <p className="text-xs text-gray-400 mt-1">Kategori seluruh outlet</p>
+          <p className="mt-1 text-xs text-gray-400">Kategori seluruh outlet</p>
         </div>
       </div>
 
       {/* FILTER */}
-      <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-        <div className="mb-4">
+      <div className="space-y-3">
+        <div>
           <h2 className="font-bold text-gray-800">Cari Outlet</h2>
 
-          <p className="text-sm text-gray-400 mt-1">
+          <p className="mt-1 text-sm text-gray-400">
             Temukan outlet berdasarkan nama, alamat, atau nomor telepon.
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3">
-          <div className="flex-1">
-            <input
-              type="text"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Cari nama outlet, alamat, atau telepon..."
-              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-            />
-          </div>
-
-          <button
-            onClick={() => setKeyword("")}
-            className="bg-gray-100 hover:bg-gray-200 text-gray-600 px-5 py-3 rounded-xl text-sm font-semibold transition"
-          >
-            Reset
-          </button>
-        </div>
+        <SearchFilter
+          keyword={keyword}
+          onKeywordChange={setKeyword}
+          placeholder="Cari nama outlet, alamat, atau telepon..."
+          onReset={handleReset}
+        />
       </div>
 
       {/* TABLE */}
-      <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
+      <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
         {/* TABLE HEADER */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 p-5 border-b border-gray-100">
+        <div className="flex flex-col gap-2 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-bold text-gray-800">Daftar Outlet</h2>
 
-            <p className="text-sm text-gray-400 mt-1">
+            <p className="mt-1 text-sm text-gray-400">
               Data seluruh outlet yang terdaftar.
             </p>
           </div>
 
           {isFetching && (
-            <span className="text-xs text-blue-600 font-medium">
+            <span className="text-xs font-medium text-blue-600">
               Memuat data...
             </span>
           )}
         </div>
 
+        {/* TABLE CONTENT */}
         <div
           className={`overflow-x-auto transition ${
             isFetching ? "opacity-60" : ""
           }`}
         >
-          <table className="w-full text-sm text-left">
+          <table className="w-full text-left text-sm">
             <thead className="bg-gray-50 text-gray-500">
               <tr>
                 <th className="px-5 py-4 font-semibold">#</th>
@@ -193,19 +201,19 @@ export default function OutletPage() {
                 <th className="px-5 py-4 font-semibold">Telepon</th>
                 <th className="px-5 py-4 font-semibold">Produk</th>
                 <th className="px-5 py-4 font-semibold">Kategori</th>
-                <th className="px-5 py-4 font-semibold text-center">Aksi</th>
+                <th className="px-5 py-4 text-center font-semibold">Aksi</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-gray-100">
               {filteredOutlets?.map((outlet, index) => (
-                <tr key={outlet.id} className="hover:bg-gray-50 transition">
+                <tr key={outlet.id} className="transition hover:bg-gray-50">
                   {/* NOMOR */}
                   <td className="px-5 py-4 text-gray-400">{index + 1}</td>
 
                   {/* NAMA OUTLET */}
                   <td className="px-5 py-4">
-                    <p className="font-semibold text-gray-800 whitespace-nowrap">
+                    <p className="whitespace-nowrap font-semibold text-gray-800">
                       {outlet.name}
                     </p>
                   </td>
@@ -216,39 +224,33 @@ export default function OutletPage() {
                   </td>
 
                   {/* TELEPON */}
-                  <td className="px-5 py-4 text-gray-600 whitespace-nowrap">
+                  <td className="whitespace-nowrap px-5 py-4 text-gray-600">
                     {outlet.phone || "-"}
                   </td>
 
                   {/* PRODUK */}
                   <td className="px-5 py-4">
-                    <span className="inline-flex bg-green-50 text-green-600 px-3 py-1 rounded-lg text-xs font-semibold">
+                    <span className="inline-flex rounded-lg bg-green-50 px-3 py-1 text-xs font-semibold text-green-600">
                       {outlet.products_count ?? 0} produk
                     </span>
                   </td>
 
                   {/* KATEGORI */}
                   <td className="px-5 py-4">
-                    <span className="inline-flex bg-purple-50 text-purple-600 px-3 py-1 rounded-lg text-xs font-semibold">
+                    <span className="inline-flex rounded-lg bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-600">
                       {outlet.categories_count ?? 0} kategori
                     </span>
                   </td>
 
                   {/* AKSI */}
                   <td className="px-5 py-4">
-                    <div className="flex items-center justify-center gap-2">
-                      <td className="px-5 py-4">
-                        <ActionButtons
-                          onEdit={() =>
-                            navigate(`/admin/edit-outlet/${outlet.id}`)
-                          }
-                          onDelete={() => handleDelete(outlet.id)}
-                          isDeleting={deleteOutlet.isPending}
-                          deleteTitle="Hapus Outlet?"
-                          deleteMessage={`Apakah kamu yakin ingin menghapus outlet ${outlet.name}?`}
-                        />
-                      </td>
-                    </div>
+                    <ActionButtons
+                      onEdit={() => navigate(`/admin/edit-outlet/${outlet.id}`)}
+                      onDelete={() => handleDelete(outlet.id)}
+                      isDeleting={deleteOutlet.isPending}
+                      deleteTitle="Hapus Outlet?"
+                      deleteMessage={`Apakah kamu yakin ingin menghapus outlet ${outlet.name}?`}
+                    />
                   </td>
                 </tr>
               ))}
@@ -256,16 +258,14 @@ export default function OutletPage() {
               {/* DATA KOSONG */}
               {filteredOutlets?.length === 0 && (
                 <tr>
-                  <td colSpan="7" className="px-5 py-16">
-                    <div className="text-center">
-                      <h3 className="font-semibold text-gray-700">
-                        Outlet tidak ditemukan
-                      </h3>
+                  <td colSpan={7} className="px-5 py-16 text-center">
+                    <h3 className="font-semibold text-gray-700">
+                      Outlet tidak ditemukan
+                    </h3>
 
-                      <p className="text-sm text-gray-400 mt-1">
-                        Coba gunakan kata kunci pencarian lain.
-                      </p>
-                    </div>
+                    <p className="mt-1 text-sm text-gray-400">
+                      Coba gunakan kata kunci pencarian lain.
+                    </p>
                   </td>
                 </tr>
               )}

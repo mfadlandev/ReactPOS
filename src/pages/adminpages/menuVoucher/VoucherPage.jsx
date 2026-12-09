@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useVouchers } from "../../../context/VoucherContext";
 import toast from "react-hot-toast";
 import ActionButtons from "../../../components/ActionButton";
+import SearchFilter from "../../../components/SearchFilter";
 
 export default function VoucherPage() {
   const navigate = useNavigate();
@@ -20,15 +21,14 @@ export default function VoucherPage() {
   const [keyword, setKeyword] = useState("");
 
   // PENCARIAN VOUCHER
-  const filteredVouchers = useMemo(() => {
-    const search = keyword.toLowerCase();
+  const filteredVouchers = vouchers.filter((voucher) => {
+    const search = keyword.toLowerCase().trim();
 
-    return vouchers.filter(
-      (voucher) =>
-        voucher.code?.toLowerCase().includes(search) ||
-        voucher.name?.toLowerCase().includes(search),
+    return (
+      voucher.code?.toLowerCase().includes(search) ||
+      voucher.name?.toLowerCase().includes(search)
     );
-  }, [vouchers, keyword]);
+  });
 
   // FORMAT RUPIAH
   const formatRupiah = (value) => {
@@ -89,6 +89,7 @@ export default function VoucherPage() {
     return (
       <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
         <p className="font-semibold text-red-600">Gagal memuat data voucher</p>
+
         <p className="mt-1 text-sm text-red-400">
           Silakan coba refresh halaman.
         </p>
@@ -121,7 +122,6 @@ export default function VoucherPage() {
 
       {/* STATISTIK */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {/* Total Voucher */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">Total Voucher</p>
 
@@ -132,7 +132,6 @@ export default function VoucherPage() {
           <p className="mt-1 text-xs text-gray-400">Voucher terdaftar</p>
         </div>
 
-        {/* Voucher Aktif */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">Voucher Aktif</p>
 
@@ -145,7 +144,6 @@ export default function VoucherPage() {
           </p>
         </div>
 
-        {/* Voucher Tidak Aktif */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">
             Voucher Tidak Aktif
@@ -162,8 +160,8 @@ export default function VoucherPage() {
       </div>
 
       {/* FILTER */}
-      <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-        <div className="mb-4">
+      <div className="space-y-3">
+        <div>
           <h2 className="font-bold text-gray-800">Cari dan Filter Voucher</h2>
 
           <p className="mt-1 text-sm text-gray-400">
@@ -171,26 +169,12 @@ export default function VoucherPage() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-3 lg:flex-row">
-          {/* SEARCH */}
-          <div className="flex-1">
-            <input
-              type="text"
-              value={keyword}
-              onChange={(e) => setKeyword(e.target.value)}
-              placeholder="Cari kode atau nama voucher..."
-              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-            />
-          </div>
-
-          {/* RESET */}
-          <button
-            onClick={handleReset}
-            className="rounded-xl bg-gray-100 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-200"
-          >
-            Reset
-          </button>
-        </div>
+        <SearchFilter
+          keyword={keyword}
+          onKeywordChange={setKeyword}
+          placeholder="Cari kode atau nama voucher..."
+          onReset={handleReset}
+        />
       </div>
 
       {/* TABLE */}
@@ -288,6 +272,7 @@ export default function VoucherPage() {
                     {/* MASA BERLAKU */}
                     <td className="whitespace-nowrap px-5 py-4 text-gray-600">
                       <p>{formatDate(voucher.starts_at)}</p>
+
                       <p className="mt-1 text-xs text-gray-400">
                         s/d {formatDate(voucher.ends_at)}
                       </p>
@@ -312,20 +297,14 @@ export default function VoucherPage() {
 
                     {/* AKSI */}
                     <td className="px-5 py-4">
-                      <div className="flex items-center justify-center gap-2">
-                        <td className="px-5 py-4">
-                          <ActionButtons
-                            onEdit={() =>
-                              navigate(
-                                `/admin/edit-voucher/${voucher.voucher_id}`,
-                              )
-                            }
-                            onDelete={() => handleDelete(voucher.voucher_id)}
-                            deleteTitle="Hapus Voucher?"
-                            deleteMessage={`Apakah kamu yakin ingin menghapus voucher ${voucher.code}?`}
-                          />
-                        </td>
-                      </div>
+                      <ActionButtons
+                        onEdit={() =>
+                          navigate(`/admin/edit-voucher/${voucher.voucher_id}`)
+                        }
+                        onDelete={() => handleDelete(voucher.voucher_id)}
+                        deleteTitle="Hapus Voucher?"
+                        deleteMessage={`Apakah kamu yakin ingin menghapus voucher ${voucher.code}?`}
+                      />
                     </td>
                   </tr>
                 );
@@ -334,16 +313,14 @@ export default function VoucherPage() {
               {/* DATA KOSONG */}
               {filteredVouchers.length === 0 && (
                 <tr>
-                  <td colSpan="8" className="px-5 py-16">
-                    <div className="text-center">
-                      <h3 className="font-semibold text-gray-700">
-                        Voucher tidak ditemukan
-                      </h3>
+                  <td colSpan={8} className="px-5 py-16 text-center">
+                    <h3 className="font-semibold text-gray-700">
+                      Voucher tidak ditemukan
+                    </h3>
 
-                      <p className="mt-1 text-sm text-gray-400">
-                        Coba gunakan kata kunci lain.
-                      </p>
-                    </div>
+                    <p className="mt-1 text-sm text-gray-400">
+                      Coba gunakan kata kunci lain.
+                    </p>
                   </td>
                 </tr>
               )}

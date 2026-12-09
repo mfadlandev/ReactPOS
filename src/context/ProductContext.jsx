@@ -13,6 +13,7 @@ export const ProductProvider = ({ children }) => {
     page: 1,
     limit: 8,
     category_id: "",
+    category_name: "",
     keyword: "",
     outlet_id: "",
   });
@@ -26,6 +27,7 @@ export const ProductProvider = ({ children }) => {
     page = 1,
     limit = 8,
     category_id = "",
+    category_name = "",
     keyword = "",
     outlet_id = "",
   }) => {
@@ -34,6 +36,7 @@ export const ProductProvider = ({ children }) => {
         page,
         limit,
         category_id,
+        category_name,
         keyword,
         outlet_id,
       },

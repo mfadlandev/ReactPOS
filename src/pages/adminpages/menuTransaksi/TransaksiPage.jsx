@@ -3,11 +3,12 @@ import { useProducts } from "../../../context/ProductContext";
 import { useTransactions } from "../../../context/TransactionContext";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+import SearchFilter from "../../../components/SearchFilter";
 
 export default function TransaksiPage() {
   const navigate = useNavigate();
 
-  // PRODUCT CONTEXT: USER DAN OUTLET
+  // PRODUCT CONTEXT
   const { getCurrentUser, getOutlets } = useProducts();
 
   // TRANSACTION CONTEXT
@@ -62,14 +63,14 @@ export default function TransaksiPage() {
 
   // RESET FILTER
   const handleReset = () => {
-    setTransactionParams({
+    setTransactionParams((prev) => ({
+      ...prev,
       page: 1,
-      limit: 8,
       keyword: "",
       outlet_id: "",
       start_date: "",
       end_date: "",
-    });
+    }));
   };
 
   // DELETE TRANSACTION
@@ -82,7 +83,6 @@ export default function TransaksiPage() {
 
     try {
       await deleteTransaction.mutateAsync(id);
-
       toast.success("Transaksi berhasil dihapus");
     } catch (error) {
       console.error("DELETE TRANSACTION ERROR:", error.response?.data);
@@ -102,9 +102,9 @@ export default function TransaksiPage() {
   // DATA STATISTIK
   const today = new Date().toLocaleDateString("en-CA");
 
-  const todayTransactions = transactions.filter((trx) => {
-    return trx.created_at?.slice(0, 10) === today;
-  });
+  const todayTransactions = transactions.filter(
+    (trx) => trx.created_at?.slice(0, 10) === today,
+  );
 
   const totalRevenue = transactions.reduce(
     (total, trx) => total + Number(trx.total ?? 0),
@@ -160,7 +160,6 @@ export default function TransaksiPage() {
 
       {/* STATISTIK */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {/* TOTAL TRANSAKSI */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">Total Transaksi</p>
 
@@ -171,7 +170,6 @@ export default function TransaksiPage() {
           <p className="mt-1 text-xs text-gray-400">Berdasarkan filter aktif</p>
         </div>
 
-        {/* TOTAL PENDAPATAN */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">
             Pendapatan Halaman Ini
@@ -186,7 +184,6 @@ export default function TransaksiPage() {
           </p>
         </div>
 
-        {/* TRANSAKSI HARI INI */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">
             Transaksi Hari Ini
@@ -201,8 +198,8 @@ export default function TransaksiPage() {
       </div>
 
       {/* FILTER */}
-      <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-        <div className="mb-4">
+      <div className="space-y-3">
+        <div>
           <h2 className="font-bold text-gray-800">Cari dan Filter Transaksi</h2>
 
           <p className="mt-1 text-sm text-gray-400">
@@ -210,43 +207,37 @@ export default function TransaksiPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 xl:grid-cols-4">
-          {/* SEARCH */}
-          <input
-            type="text"
-            value={transactionParams.keyword}
-            onChange={(e) => handleFilterChange("keyword", e.target.value)}
-            placeholder="Cari kode transaksi / kasir..."
-            className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-          />
-
-          {/* FILTER OUTLET */}
-          {isAdminPusat && (
-            <select
-              value={transactionParams.outlet_id}
-              onChange={(e) => handleFilterChange("outlet_id", e.target.value)}
-              disabled={errorOutlets}
-              className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 disabled:bg-gray-100"
-            >
-              <option value="">
-                {errorOutlets ? "Gagal memuat outlet" : "Semua Outlet"}
-              </option>
-
-              {outlets.map((outlet) => (
-                <option key={outlet.id} value={outlet.id}>
-                  {outlet.name}
-                </option>
-              ))}
-            </select>
-          )}
-
+        <SearchFilter
+          keyword={transactionParams.keyword}
+          onKeywordChange={(value) => handleFilterChange("keyword", value)}
+          placeholder="Cari kode transaksi / kasir..."
+          filters={
+            isAdminPusat
+              ? [
+                  {
+                    key: "outlet",
+                    value: transactionParams.outlet_id,
+                    onChange: (value) => handleFilterChange("outlet_id", value),
+                    placeholder: errorOutlets
+                      ? "Gagal memuat outlet"
+                      : "Semua Outlet",
+                    options: outlets.map((outlet) => ({
+                      value: outlet.id,
+                      label: outlet.name,
+                    })),
+                  },
+                ]
+              : []
+          }
+          onReset={handleReset}
+        >
           {/* TANGGAL MULAI */}
           <input
             type="date"
             value={transactionParams.start_date}
             onChange={(e) => handleFilterChange("start_date", e.target.value)}
             max={transactionParams.end_date || undefined}
-            className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
+            className="min-w-0 rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
           />
 
           {/* TANGGAL AKHIR */}
@@ -255,17 +246,9 @@ export default function TransaksiPage() {
             value={transactionParams.end_date}
             min={transactionParams.start_date || undefined}
             onChange={(e) => handleFilterChange("end_date", e.target.value)}
-            className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-blue-500"
+            className="min-w-0 rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
           />
-        </div>
-
-        <button
-          type="button"
-          onClick={handleReset}
-          className="mt-3 rounded-xl bg-gray-100 px-5 py-3 text-sm font-semibold text-gray-600 transition hover:bg-gray-200"
-        >
-          Reset Filter
-        </button>
+        </SearchFilter>
       </div>
 
       {/* TABLE */}
@@ -433,7 +416,7 @@ export default function TransaksiPage() {
               type="button"
               disabled={!pagination?.prev_page_url || isFetching}
               onClick={() => handlePageChange(transactionParams.page - 1)}
-              className="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition"
+              className="rounded-xl bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Sebelumnya
             </button>
@@ -448,7 +431,7 @@ export default function TransaksiPage() {
               type="button"
               disabled={!pagination?.next_page_url || isFetching}
               onClick={() => handlePageChange(transactionParams.page + 1)}
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition"
+              className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
             >
               Berikutnya
             </button>

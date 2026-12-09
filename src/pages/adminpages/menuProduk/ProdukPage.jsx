@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useProducts } from "../../../context/ProductContext";
 import toast from "react-hot-toast";
 import ActionButtons from "../../../components/ActionButton";
+import SearchFilter from "../../../components/SearchFilter";
 
 export default function AdminDashboard() {
   const {
@@ -37,11 +38,7 @@ export default function AdminDashboard() {
   const isAdminPusat = roleName === "admin_pusat";
 
   // Ambil outlet khusus admin pusat
-  const {
-    data: outletsResponse,
-    isLoading: loadingOutlets,
-    isError: errorOutlets,
-  } = useQuery({
+  const { data: outletsResponse } = useQuery({
     queryKey: ["outlets"],
     queryFn: getOutlets,
     enabled: !loadingUser && isAdminPusat,
@@ -52,62 +49,89 @@ export default function AdminDashboard() {
     : (outletsResponse?.data ?? []);
 
   // GET CATEGORIES
-  const { data: categories } = useQuery({
+  const { data: categoriesResponse } = useQuery({
     queryKey: ["categories"],
     queryFn: getCategories,
   });
+
+  const categories = Array.isArray(categoriesResponse)
+    ? categoriesResponse
+    : (categoriesResponse?.data ?? []);
+
+  // FILTER KATEGORI BERDASARKAN OUTLET DAN HILANGKAN NAMA DUPLIKAT
+  const filteredCategories = selectedOutlet
+    ? categories.filter(
+        (cat) => String(cat.outlet_id) === String(selectedOutlet),
+      )
+    : categories;
+
+  const categoryOptions = [
+    ...new Map(
+      filteredCategories.map((cat) => {
+        const categoryName = cat.category ?? cat.name;
+
+        return [
+          categoryName?.toLowerCase().trim(),
+          {
+            value: categoryName,
+            label: categoryName,
+          },
+        ];
+      }),
+    ).values(),
+  ];
 
   // LIVE SEARCH
   const handleKeywordChange = (value) => {
     setKeyword(value);
 
-    setProductParams({
-      ...productParams,
+    setProductParams((prev) => ({
+      ...prev,
       keyword: value,
-      category_id: category,
-      outlet_id: selectedOutlet,
       page: 1,
-    });
+    }));
   };
 
   // LIVE FILTER KATEGORI
   const handleCategoryChange = (value) => {
     setCategory(value);
 
-    setProductParams({
-      ...productParams,
-      keyword,
-      category_id: value,
-      outlet_id: selectedOutlet,
+    setProductParams((prev) => ({
+      ...prev,
+      category_name: value,
+      category_id: "",
       page: 1,
-    });
+    }));
   };
 
   // LIVE FILTER OUTLET
   const handleOutletChange = (value) => {
     setSelectedOutlet(value);
+    setCategory("");
 
-    setProductParams({
-      ...productParams,
-      keyword,
-      category_id: category,
+    setProductParams((prev) => ({
+      ...prev,
       outlet_id: value,
+      category_name: "",
+      category_id: "",
       page: 1,
-    });
+    }));
   };
 
+  // RESET FILTER
   const handleReset = () => {
     setKeyword("");
     setCategory("");
     setSelectedOutlet("");
 
-    setProductParams({
-      ...productParams,
+    setProductParams((prev) => ({
+      ...prev,
       keyword: "",
+      category_name: "",
       category_id: "",
       outlet_id: "",
       page: 1,
-    });
+    }));
   };
 
   // DELETE PRODUCT
@@ -199,7 +223,7 @@ export default function AdminDashboard() {
           </div>
 
           <h2 className="text-2xl font-extrabold text-gray-800 mt-4">
-            {categories?.length ?? 0}
+            {categoryOptions.length}
           </h2>
 
           <p className="text-xs text-gray-400 mt-1">Kategori tersedia</p>
@@ -221,79 +245,35 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      {/* FILTER */}
-      <div className="bg-white border border-gray-100 rounded-2xl p-5 shadow-sm">
-        <div className="mb-4">
-          <h2 className="font-bold text-gray-800">Cari dan Filter Produk</h2>
-
-          <p className="text-sm text-gray-400 mt-1">
-            Temukan produk berdasarkan nama atau kategori.
-          </p>
-        </div>
-
-        <div className="flex flex-col lg:flex-row gap-3">
-          {/* Search */}
-          <div className="flex-1">
-            <input
-              type="text"
-              value={keyword}
-              onChange={(e) => handleKeywordChange(e.target.value)}
-              placeholder="Cari nama produk..."
-              className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-            />
-          </div>
-
-          {/* Category */}
-          <div className="w-full lg:w-64">
-            <select
-              value={category}
-              onChange={(e) => handleCategoryChange(e.target.value)}
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm bg-white outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition"
-            >
-              <option value="">Semua Kategori</option>
-
-              {categories?.map((cat) => (
-                <option key={cat.category_id} value={cat.category_id}>
-                  {cat.category}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {isAdminPusat && (
-            <div className="w-full lg:w-64">
-              <select
-                value={selectedOutlet}
-                onChange={(e) => handleOutletChange(e.target.value)}
-                disabled={loadingOutlets || errorOutlets}
-                className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-gray-100"
-              >
-                <option value="">
-                  {loadingOutlets
-                    ? "Memuat outlet..."
-                    : errorOutlets
-                      ? "Gagal memuat outlet"
-                      : "Semua Outlet"}
-                </option>
-
-                {outlets.map((outlet) => (
-                  <option key={outlet.id} value={outlet.id}>
-                    {outlet.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* Reset Button */}
-          <button
-            onClick={handleReset}
-            className="bg-gray-100 hover:bg-gray-200 text-gray-600 px-5 py-3 rounded-xl text-sm font-semibold transition"
-          >
-            Reset
-          </button>
-        </div>
-      </div>
+      <SearchFilter
+        keyword={keyword}
+        onKeywordChange={handleKeywordChange}
+        placeholder="Cari nama produk..."
+        filters={[
+          {
+            key: "category",
+            value: category,
+            onChange: handleCategoryChange,
+            placeholder: "Semua Kategori",
+            options: categoryOptions,
+          },
+          ...(isAdminPusat
+            ? [
+                {
+                  key: "outlet",
+                  value: selectedOutlet,
+                  onChange: handleOutletChange,
+                  placeholder: "Semua Outlet",
+                  options: outlets.map((outlet) => ({
+                    value: outlet.id,
+                    label: outlet.name,
+                  })),
+                },
+              ]
+            : []),
+        ]}
+        onReset={handleReset}
+      />
 
       {/* TABLE */}
       <div className="bg-white border border-gray-100 rounded-2xl shadow-sm overflow-hidden">
@@ -401,20 +381,17 @@ export default function AdminDashboard() {
                     </td>
 
                     {/* Aksi */}
+
                     <td className="px-5 py-4">
-                      <div className="flex items-center justify-center gap-2">
-                        <td className="px-5 py-4">
-                          <ActionButtons
-                            onEdit={() =>
-                              navigate(`/admin/edit-product/${p.id}`)
-                            }
-                            onDelete={() => handleDelete(p.id)}
-                            isDeleting={deleteProduct.isPending}
-                            deleteTitle="Hapus Produk?"
-                            deleteMessage={`Apakah kamu yakin ingin menghapus produk ${p.name}?`}
-                          />
-                        </td>
-                      </div>
+                      <ActionButtons
+                        onEdit={() =>
+                          navigate(`/admin/edit-product/${productId}`)
+                        }
+                        onDelete={() => handleDelete(productId)}
+                        isDeleting={deleteProduct.isPending}
+                        deleteTitle="Hapus Produk?"
+                        deleteMessage={`Apakah kamu yakin ingin menghapus produk ${p.name}?`}
+                      />
                     </td>
                   </tr>
                 );
