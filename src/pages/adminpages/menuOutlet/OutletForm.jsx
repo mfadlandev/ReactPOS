@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useOutlets } from "../../../context/OutletContext";
 import toast from "react-hot-toast";
+import BackButton from "../../../components/BackButton";
 
 export default function OutletForm() {
   const { addOutlet } = useOutlets();
@@ -53,12 +54,18 @@ export default function OutletForm() {
   return (
     <div className="space-y-6">
       {/* HEADER */}
-      <div>
-        <h1 className="text-2xl font-extrabold text-gray-800">Tambah Outlet</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-extrabold text-gray-800">
+            Tambah Outlet
+          </h1>
 
-        <p className="text-sm text-gray-400 mt-1">
-          Tambahkan outlet baru ke dalam sistem POS.
-        </p>
+          <p className="mt-1 text-sm text-gray-400">
+            Tambahkan outlet baru ke dalam sistem POS.
+          </p>
+        </div>
+
+        <BackButton to="/admin/outlet" />
       </div>
 
       {/* FORM */}

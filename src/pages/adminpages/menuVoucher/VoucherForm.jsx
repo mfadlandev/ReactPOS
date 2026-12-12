@@ -2,8 +2,12 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useVouchers } from "../../../context/VoucherContext";
 import toast from "react-hot-toast";
+import { useQuery } from "@tanstack/react-query";
+import { useProducts } from "../../../context/ProductContext";
+import BackButton from "../../../components/BackButton";
 
 const initialForm = {
+  outlet_id: "",
   code: "",
   name: "",
   discount_type: "percentage",
@@ -18,6 +22,28 @@ const initialForm = {
 
 export default function VoucherForm() {
   const navigate = useNavigate();
+
+  const { getCurrentUser, getOutlets } = useProducts();
+
+  const { data: userResponse, isLoading: loadingUser } = useQuery({
+    queryKey: ["currentUser"],
+    queryFn: getCurrentUser,
+  });
+
+  const currentUser = userResponse?.data ?? userResponse;
+  const roleName = currentUser?.role?.name ?? currentUser?.role;
+  const isAdminPusat = roleName === "admin_pusat";
+
+  const { data: outletsResponse, isLoading: loadingOutlets } = useQuery({
+    queryKey: ["outlets"],
+    queryFn: getOutlets,
+    enabled: !loadingUser && isAdminPusat,
+  });
+
+  const outlets = Array.isArray(outletsResponse)
+    ? outletsResponse
+    : (outletsResponse?.data ?? []);
+
   const { createVoucher, isCreating } = useVouchers();
 
   const [form, setForm] = useState(initialForm);
@@ -36,6 +62,12 @@ export default function VoucherForm() {
 
     const payload = {
       ...form,
+      outlet_id: isAdminPusat
+        ? form.outlet_id
+          ? Number(form.outlet_id)
+          : null
+        : currentUser.outlet_id,
+
       code: form.code.trim().toUpperCase(),
       name: form.name.trim() || null,
       discount_value: Number(form.discount_value),
@@ -57,19 +89,17 @@ export default function VoucherForm() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <button
-          type="button"
-          onClick={() => navigate("/admin/voucher")}
-          className="mb-3 text-sm text-blue-600 hover:underline"
-        >
-          ← Kembali ke daftar voucher
-        </button>
+      {/* HEADER */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800">Tambah Voucher</h1>
 
-        <h1 className="text-2xl font-bold text-gray-800">Tambah Voucher</h1>
-        <p className="mt-1 text-sm text-gray-500">
-          Buat kode voucher dan atur ketentuan diskonnya.
-        </p>
+          <p className="mt-1 text-sm text-gray-500">
+            Buat kode voucher dan atur ketentuan diskonnya.
+          </p>
+        </div>
+
+        <BackButton to="/admin/voucher" />
       </div>
 
       <form
@@ -106,6 +136,49 @@ export default function VoucherForm() {
               className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-blue-500"
             />
           </div>
+        </div>
+
+        {/* PILIH OUTLET */}
+        <div>
+          <label className="mb-1 block text-sm font-semibold">
+            Berlaku Untuk Outlet
+          </label>
+
+          {isAdminPusat ? (
+            <select
+              name="outlet_id"
+              value={form.outlet_id}
+              onChange={handleChange}
+              disabled={loadingUser || loadingOutlets}
+              className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm outline-none focus:border-blue-500 disabled:cursor-not-allowed disabled:bg-gray-100"
+            >
+              <option value="">Semua Outlet</option>
+
+              {outlets.map((outlet) => (
+                <option key={outlet.id} value={outlet.id}>
+                  {outlet.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              type="text"
+              disabled
+              value={
+                currentUser?.outlet?.name ??
+                (currentUser?.outlet_id
+                  ? `Outlet ID: ${currentUser.outlet_id}`
+                  : "Memuat outlet...")
+              }
+              className="w-full rounded-xl border border-gray-200 bg-gray-100 px-4 py-2.5 text-sm text-gray-500"
+            />
+          )}
+
+          <p className="mt-1 text-xs text-gray-400">
+            {isAdminPusat
+              ? "Pilih outlet tertentu atau semua outlet."
+              : "Voucher otomatis berlaku untuk outlet akun kamu."}
+          </p>
         </div>
 
         {/* Jenis dan nilai diskon */}

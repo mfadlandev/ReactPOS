@@ -18,6 +18,8 @@ export default function TransaksiPage() {
   const {
     transactions,
     pagination,
+    totalRevenue,
+    todayTransactions,
     isLoading,
     isError,
     isFetching,
@@ -102,18 +104,6 @@ export default function TransaksiPage() {
       page,
     }));
   };
-
-  // DATA STATISTIK
-  const today = new Date().toLocaleDateString("en-CA");
-
-  const todayTransactions = transactions.filter(
-    (trx) => trx.created_at?.slice(0, 10) === today,
-  );
-
-  const totalRevenue = transactions.reduce(
-    (total, trx) => total + Number(trx.total ?? 0),
-    0,
-  );
 
   // KONFIGURASI KOLOM DATATABLE
   const columns = [
@@ -228,30 +218,31 @@ export default function TransaksiPage() {
       </div>
 
       {/* STATISTIK */}
+      {/* STATISTIK */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {/* TOTAL TRANSAKSI */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">Total Transaksi</p>
 
           <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
-            {pagination?.total ?? transactions.length}
+            {pagination?.total ?? 0}
           </h2>
 
-          <p className="mt-1 text-xs text-gray-400">Berdasarkan filter aktif</p>
+          <p className="mt-1 text-xs text-gray-400">
+            Berdasarkan seluruh transaksi sesuai filter
+          </p>
         </div>
 
         {/* TOTAL PENDAPATAN */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-gray-500">
-            Pendapatan Halaman Ini
-          </p>
+          <p className="text-sm font-medium text-gray-500">Total Pendapatan</p>
 
           <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
             {formatRupiah(totalRevenue)}
           </h2>
 
           <p className="mt-1 text-xs text-gray-400">
-            Total transaksi pada halaman saat ini
+            Total transaksi berhasil dibayar sesuai filter
           </p>
         </div>
 
@@ -262,10 +253,12 @@ export default function TransaksiPage() {
           </p>
 
           <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
-            {todayTransactions.length}
+            {todayTransactions}
           </h2>
 
-          <p className="mt-1 text-xs text-gray-400">Pada halaman saat ini</p>
+          <p className="mt-1 text-xs text-gray-400">
+            Jumlah transaksi hari ini sesuai filter
+          </p>
         </div>
       </div>
 

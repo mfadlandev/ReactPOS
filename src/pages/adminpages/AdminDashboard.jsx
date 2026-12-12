@@ -318,9 +318,11 @@ export default function AdminDashboard() {
                     {transaction.cashier}
                   </td>
 
-                  <td className="px-6 py-4 text-gray-600">
-                    {transaction.outlet_name}
-                  </td>
+                  {isAdminPusat && (
+                    <td className="px-6 py-4 text-gray-600">
+                      {transaction.outlet_name}
+                    </td>
+                  )}
 
                   <td className="px-6 py-4 font-medium text-gray-800">
                     {Number(transaction.total).toLocaleString("id-ID", {

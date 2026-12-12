@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useAccounts } from "../../../context/AccountContext";
 import { useProducts } from "../../../context/ProductContext";
 import toast from "react-hot-toast";
+import BackButton from "../../../components/BackButton";
 
 export default function AkunEdit() {
   const navigate = useNavigate();
@@ -152,11 +153,16 @@ export default function AkunEdit() {
 
   return (
     <div className="rounded-2xl border border-gray-100 bg-white p-6 shadow-sm">
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-gray-800">Edit Akun</h1>
-        <p className="mt-1 text-sm text-gray-400">
-          Perbarui informasi akun pengguna.
-        </p>
+      {/* HEADER */}
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800">Edit Akun</h1>
+          <p className="mt-1 text-sm text-gray-400">
+            Perbarui informasi akun pengguna.
+          </p>
+        </div>
+
+        <BackButton to="/admin/akun" />
       </div>
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-5">

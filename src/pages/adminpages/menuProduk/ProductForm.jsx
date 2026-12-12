@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useProducts } from "../../../context/ProductContext";
 import toast from "react-hot-toast";
+import BackButton from "../../../components/BackButton";
 
 export default function ProductForm() {
   const { addProduct, getCategories, getOutlets, getCurrentUser } =
@@ -152,12 +153,7 @@ export default function ProductForm() {
           </p>
         </div>
 
-        <Link
-          to="/Admin/produk"
-          className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 font-semibold text-sm transition"
-        >
-          ← Kembali
-        </Link>
+        <BackButton to="/admin/produk" />
       </div>
 
       {/* FORM CARD */}

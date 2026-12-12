@@ -57,6 +57,10 @@ export const TransactionProvider = ({ children }) => {
   const transactions = transactionResponse?.data ?? [];
   const pagination = transactionResponse;
 
+  const totalRevenue = Number(transactionResponse?.total_revenue ?? 0);
+  const todayTransactions = Number(
+    transactionResponse?.today_transactions ?? 0,
+  );
   // =========================
   // GET TRANSACTION DETAIL
   // =========================
@@ -152,7 +156,8 @@ export const TransactionProvider = ({ children }) => {
         isLoading,
         isError,
         isFetching,
-
+        totalRevenue,
+        todayTransactions,
         transactionParams,
         setTransactionParams,
 

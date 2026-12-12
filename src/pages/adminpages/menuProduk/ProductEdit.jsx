@@ -3,6 +3,7 @@ import { useProducts } from "../../../context/ProductContext";
 import toast from "react-hot-toast";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import BackButton from "../../../components/BackButton";
 
 export default function ProductEdit() {
   const { id } = useParams();
@@ -151,10 +152,9 @@ export default function ProductEdit() {
   // =========================
   // FILTER KATEGORI BERDASARKAN OUTLET
   // =========================
-const filteredCategories = categories.filter(
-  (category) =>
-    String(category.outlet_id) === String(formData.outlet_id)
-);
+  const filteredCategories = categories.filter(
+    (category) => String(category.outlet_id) === String(formData.outlet_id),
+  );
 
   // =========================
   // HANDLE SUBMIT
@@ -241,12 +241,7 @@ const filteredCategories = categories.filter(
           </p>
         </div>
 
-        <Link
-          to="/Admin/produk"
-          className="rounded-xl border border-gray-200 bg-white px-5 py-3 text-center text-sm font-semibold text-gray-600 transition hover:bg-gray-100"
-        >
-          ← Kembali ke Produk
-        </Link>
+        <BackButton to="/admin/produk" />
       </div>
 
       {/* FORM */}

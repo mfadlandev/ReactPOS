@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { useTransactions } from "../../../context/TransactionContext";
+import BackButton from "../../../components/BackButton";
 
 export default function TransaksiDetail() {
   const { id } = useParams();
@@ -58,12 +59,7 @@ export default function TransaksiDetail() {
           {error?.response?.data?.message ?? "Data transaksi tidak ditemukan."}
         </p>
 
-        <button
-          onClick={() => navigate("/admin/transaksi")}
-          className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white"
-        >
-          Kembali
-        </button>
+        <BackButton to="/admin/transaksi" />
       </div>
     );
   }
@@ -109,12 +105,11 @@ export default function TransaksiDetail() {
           </span>
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           <div>
             <p className="text-xs font-medium text-gray-400">
               Tanggal Transaksi
             </p>
-
             <p className="mt-2 font-semibold text-gray-700">
               {formatDate(transaction.created_at)}
             </p>
@@ -122,17 +117,29 @@ export default function TransaksiDetail() {
 
           <div>
             <p className="text-xs font-medium text-gray-400">Nama Kasir</p>
-
             <p className="mt-2 font-semibold text-gray-700">
               {transaction.user?.name ?? "-"}
             </p>
           </div>
 
           <div>
-            <p className="text-xs font-medium text-gray-400">Outlet</p>
+            <p className="text-xs font-medium text-gray-400">Nama Pembeli</p>
+            <p className="mt-2 font-semibold text-gray-700">
+              {transaction.customer_name ?? "-"}
+            </p>
+          </div>
 
+          <div>
+            <p className="text-xs font-medium text-gray-400">Outlet</p>
             <p className="mt-2 font-semibold text-gray-700">
               {transaction.outlet?.name ?? "-"}
+            </p>
+          </div>
+
+          <div>
+            <p className="text-xs font-medium text-gray-400">Tipe Order</p>
+            <p className="mt-2 font-semibold text-gray-700">
+              {transaction.order_type ?? "-"}
             </p>
           </div>
 
@@ -140,7 +147,6 @@ export default function TransaksiDetail() {
             <p className="text-xs font-medium text-gray-400">
               Metode Pembayaran
             </p>
-
             <p className="mt-2 font-semibold text-gray-700">
               {transaction.payment_method ?? "-"}
             </p>

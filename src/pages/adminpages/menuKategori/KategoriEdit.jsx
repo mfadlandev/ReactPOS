@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useProducts } from "../../../context/ProductContext";
 import { useCategories } from "../../../context/CategoryContext";
 import toast from "react-hot-toast";
+import BackButton from "../../../components/BackButton";
 
 export default function CategoryEdit() {
   const { id } = useParams();
@@ -179,12 +180,7 @@ export default function CategoryEdit() {
           </p>
         </div>
 
-        <Link
-          to="/Admin/kategori"
-          className="rounded-xl border border-gray-200 bg-white px-5 py-3 text-center text-sm font-semibold text-gray-600 transition hover:bg-gray-100"
-        >
-          ← Kembali ke Kategori
-        </Link>
+        <BackButton to="/admin/kategori" />
       </div>
 
       {/* FORM */}

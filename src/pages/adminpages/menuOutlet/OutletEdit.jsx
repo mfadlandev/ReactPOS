@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useOutlets } from "../../../context/OutletContext";
 import toast from "react-hot-toast";
+import BackButton from "../../../components/BackButton";
 
 export default function OutletEdit() {
   const { id } = useParams();
@@ -113,12 +114,16 @@ export default function OutletEdit() {
   return (
     <div className="space-y-6">
       {/* HEADER */}
-      <div>
-        <h1 className="text-2xl font-extrabold text-gray-800">Edit Outlet</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-extrabold text-gray-800">Edit Outlet</h1>
 
-        <p className="text-sm text-gray-400 mt-1">
-          Perbarui informasi outlet yang sudah terdaftar.
-        </p>
+          <p className="mt-1 text-sm text-gray-400">
+            Perbarui informasi outlet yang sudah terdaftar.
+          </p>
+        </div>
+
+        <BackButton to="/admin/outlet" />
       </div>
 
       {/* FORM */}
