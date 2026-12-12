@@ -3,8 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useProducts } from "../../../context/ProductContext";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-import ActionButtons from "../../../components/ActionButton";
+
 import SearchFilter from "../../../components/SearchFilter";
+import AddButton from "../../../components/AddButton";
+import DataTable from "../../../components/table/DataTable";
+import TablePagination from "../../../components/table/TablePagination";
 
 export default function KategoriPage() {
   const { getCategories, getCurrentUser, getOutlets, deleteCategory } =
@@ -75,7 +78,7 @@ export default function KategoriPage() {
 
     const matchKeyword = categoryName
       .toLowerCase()
-      .includes(keyword.toLowerCase());
+      .includes(keyword.toLowerCase().trim());
 
     const matchOutlet =
       !selectedOutlet || Number(cat.outlet_id) === Number(selectedOutlet);
@@ -117,12 +120,54 @@ export default function KategoriPage() {
   const handleDelete = async (categoryId) => {
     try {
       await deleteCategory(categoryId);
+
       toast.success("Kategori berhasil dihapus");
     } catch (error) {
       toast.error(error.response?.data?.message ?? "Gagal menghapus kategori");
 
       throw error;
     }
+  };
+
+  // KONFIGURASI KOLOM DATATABLE
+  const columns = [
+    {
+      key: "number",
+      label: "#",
+      cellClassName: "text-gray-400",
+      render: (_, index) => (safeCurrentPage - 1) * perPage + index + 1,
+    },
+    {
+      key: "category",
+      label: "Nama Kategori",
+      render: (cat) => (
+        <p className="font-semibold text-gray-800">
+          {cat.category ?? cat.name}
+        </p>
+      ),
+    },
+    ...(isAdminPusat
+      ? [
+          {
+            key: "outlet",
+            label: "Outlet",
+            render: (cat) => (
+              <span className="rounded-lg bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-600">
+                {getOutletName(cat.outlet_id)}
+              </span>
+            ),
+          },
+        ]
+      : []),
+  ];
+
+  // DATA PAGINATION UNTUK COMPONENT
+  const pagination = {
+    from: totalData === 0 ? 0 : (safeCurrentPage - 1) * perPage + 1,
+    to: Math.min(safeCurrentPage * perPage, totalData),
+    total: totalData,
+    current_page: safeCurrentPage,
+    last_page: Math.max(totalPages, 1),
   };
 
   // LOADING
@@ -163,14 +208,9 @@ export default function KategoriPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => navigate("/admin/add-category")}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700"
-        >
-          <span className="text-lg">+</span>
+        <AddButton onClick={() => navigate("/admin/add-category")}>
           Tambah Kategori
-        </button>
+        </AddButton>
       </div>
 
       {/* STATISTIK */}
@@ -202,7 +242,7 @@ export default function KategoriPage() {
         </div>
       </div>
 
-      {/* SEARCH FILTER REUSABLE */}
+      {/* SEARCH FILTER */}
       <SearchFilter
         keyword={keyword}
         onKeywordChange={handleKeywordChange}
@@ -247,124 +287,33 @@ export default function KategoriPage() {
           )}
         </div>
 
-        {/* TABLE CONTENT */}
-        <div
-          className={`overflow-x-auto transition ${
-            isFetching ? "opacity-60" : ""
-          }`}
-        >
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-gray-500">
-              <tr>
-                <th className="px-5 py-4 font-semibold">#</th>
+        {/* DATA TABLE */}
+        <DataTable
+          columns={columns}
+          data={paginatedCategories}
+          rowKey="category_id"
+          isFetching={isFetching}
+          actions={{
+            onEdit: (cat) =>
+              navigate(`/admin/edit-category/${cat.category_id ?? cat.id}`),
 
-                <th className="px-5 py-4 font-semibold">Nama Kategori</th>
+            onDelete: (cat) => handleDelete(cat.category_id ?? cat.id),
 
-                {isAdminPusat && (
-                  <th className="px-5 py-4 font-semibold">Outlet</th>
-                )}
+            deleteTitle: "Hapus Kategori?",
 
-                <th className="px-5 py-4 text-center font-semibold">Aksi</th>
-              </tr>
-            </thead>
+            deleteMessage: (cat) =>
+              `Apakah kamu yakin ingin menghapus kategori ${cat.category ?? cat.name}?`,
+          }}
+          emptyTitle="Kategori tidak ditemukan"
+          emptyDescription="Coba gunakan kata kunci atau outlet lain."
+        />
 
-            <tbody className="divide-y divide-gray-100">
-              {paginatedCategories.map((cat, index) => {
-                const categoryId = cat.category_id ?? cat.id;
-                const categoryName = cat.category ?? cat.name;
-
-                return (
-                  <tr key={categoryId} className="transition hover:bg-gray-50">
-                    <td className="px-5 py-4 text-gray-400">
-                      {(safeCurrentPage - 1) * perPage + index + 1}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <p className="font-semibold text-gray-800">
-                        {categoryName}
-                      </p>
-                    </td>
-
-                    {isAdminPusat && (
-                      <td className="px-5 py-4">
-                        <span className="rounded-lg bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-600">
-                          {getOutletName(cat.outlet_id)}
-                        </span>
-                      </td>
-                    )}
-
-                    <td className="px-5 py-4">
-                      <ActionButtons
-                        onEdit={() =>
-                          navigate(`/admin/edit-category/${categoryId}`)
-                        }
-                        onDelete={() => handleDelete(categoryId)}
-                        deleteTitle="Hapus Kategori?"
-                        deleteMessage={`Apakah kamu yakin ingin menghapus kategori ${categoryName}?`}
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-
-              {/* DATA KOSONG */}
-              {filteredCategories.length === 0 && (
-                <tr>
-                  <td colSpan={isAdminPusat ? 4 : 3} className="px-5 py-16">
-                    <div className="text-center">
-                      <h3 className="font-semibold text-gray-700">
-                        Kategori tidak ditemukan
-                      </h3>
-
-                      <p className="mt-1 text-sm text-gray-400">
-                        Coba gunakan kata kunci atau outlet lain.
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* FOOTER DAN PAGINATION */}
-        <div className="flex flex-col items-center justify-between gap-4 border-t border-gray-100 p-5 sm:flex-row">
-          <p className="text-sm text-gray-400">
-            Menampilkan{" "}
-            <span className="font-semibold text-gray-700">
-              {totalData === 0 ? 0 : (safeCurrentPage - 1) * perPage + 1}
-            </span>{" "}
-            sampai{" "}
-            <span className="font-semibold text-gray-700">
-              {Math.min(safeCurrentPage * perPage, totalData)}
-            </span>{" "}
-            dari{" "}
-            <span className="font-semibold text-gray-700">{totalData}</span>{" "}
-            kategori
-          </p>
-
-          <div className="flex items-center gap-3">
-            <button
-              disabled={safeCurrentPage <= 1}
-              onClick={() => setCurrentPage((prev) => prev - 1)}
-              className="rounded-xl bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Sebelumnya
-            </button>
-
-            <span className="text-sm font-semibold text-gray-700">
-              {safeCurrentPage} / {Math.max(totalPages, 1)}
-            </span>
-
-            <button
-              disabled={safeCurrentPage >= totalPages || totalPages === 0}
-              onClick={() => setCurrentPage((prev) => prev + 1)}
-              className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Berikutnya
-            </button>
-          </div>
-        </div>
+        {/* PAGINATION */}
+        <TablePagination
+          pagination={pagination}
+          label="kategori"
+          onPageChange={setCurrentPage}
+        />
       </div>
     </div>
   );

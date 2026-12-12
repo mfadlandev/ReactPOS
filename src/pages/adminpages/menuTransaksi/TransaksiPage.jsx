@@ -3,7 +3,10 @@ import { useProducts } from "../../../context/ProductContext";
 import { useTransactions } from "../../../context/TransactionContext";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
+
 import SearchFilter from "../../../components/SearchFilter";
+import DataTable from "../../../components/table/DataTable";
+import TablePagination from "../../../components/table/TablePagination";
 
 export default function TransaksiPage() {
   const navigate = useNavigate();
@@ -83,6 +86,7 @@ export default function TransaksiPage() {
 
     try {
       await deleteTransaction.mutateAsync(id);
+
       toast.success("Transaksi berhasil dihapus");
     } catch (error) {
       console.error("DELETE TRANSACTION ERROR:", error.response?.data);
@@ -111,6 +115,70 @@ export default function TransaksiPage() {
     0,
   );
 
+  // KONFIGURASI KOLOM DATATABLE
+  const columns = [
+    {
+      key: "number",
+      label: "#",
+      cellClassName: "text-gray-400",
+      render: (_, index) =>
+        ((transactionParams.page ?? 1) - 1) * (transactionParams.limit ?? 8) +
+        index +
+        1,
+    },
+    {
+      key: "invoice_number",
+      label: "Kode Transaksi",
+      render: (trx) => (
+        <p className="whitespace-nowrap font-semibold text-gray-800">
+          {trx.invoice_number ?? "-"}
+        </p>
+      ),
+    },
+    {
+      key: "created_at",
+      label: "Tanggal",
+      cellClassName: "whitespace-nowrap text-gray-600",
+      render: (trx) =>
+        trx.created_at ? new Date(trx.created_at).toLocaleString("id-ID") : "-",
+    },
+    {
+      key: "user",
+      label: "Kasir",
+      render: (trx) => (
+        <p className="font-medium text-gray-700">{trx.user?.name ?? "-"}</p>
+      ),
+    },
+    ...(isAdminPusat
+      ? [
+          {
+            key: "outlet",
+            label: "Outlet",
+            render: (trx) => (
+              <span className="inline-flex whitespace-nowrap rounded-lg bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-600">
+                {trx.outlet?.name ?? "-"}
+              </span>
+            ),
+          },
+        ]
+      : []),
+    {
+      key: "total",
+      label: "Total",
+      cellClassName: "whitespace-nowrap font-semibold text-gray-800",
+      render: (trx) => formatRupiah(trx.total),
+    },
+    {
+      key: "payment_method",
+      label: "Pembayaran",
+      render: (trx) => (
+        <span className="inline-flex rounded-lg bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600">
+          {trx.payment_method ?? "-"}
+        </span>
+      ),
+    },
+  ];
+
   // LOADING
   if (loadingUser || isLoading || (isAdminPusat && loadingOutlets)) {
     return (
@@ -136,6 +204,7 @@ export default function TransaksiPage() {
         </p>
 
         <button
+          type="button"
           onClick={() => window.location.reload()}
           className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white"
         >
@@ -160,6 +229,7 @@ export default function TransaksiPage() {
 
       {/* STATISTIK */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {/* TOTAL TRANSAKSI */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">Total Transaksi</p>
 
@@ -170,6 +240,7 @@ export default function TransaksiPage() {
           <p className="mt-1 text-xs text-gray-400">Berdasarkan filter aktif</p>
         </div>
 
+        {/* TOTAL PENDAPATAN */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">
             Pendapatan Halaman Ini
@@ -184,6 +255,7 @@ export default function TransaksiPage() {
           </p>
         </div>
 
+        {/* TRANSAKSI HARI INI */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">
             Transaksi Hari Ini
@@ -270,173 +342,49 @@ export default function TransaksiPage() {
           )}
         </div>
 
-        {/* TABLE CONTENT */}
-        <div
-          className={`overflow-x-auto transition ${
-            isFetching ? "opacity-60" : ""
-          }`}
-        >
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-gray-500">
-              <tr>
-                <th className="px-5 py-4 font-semibold">#</th>
-                <th className="px-5 py-4 font-semibold">Kode Transaksi</th>
-                <th className="px-5 py-4 font-semibold">Tanggal</th>
-                <th className="px-5 py-4 font-semibold">Kasir</th>
+        {/* DATA TABLE */}
+        <DataTable
+          columns={columns}
+          data={transactions}
+          rowKey="transaction_id"
+          isFetching={isFetching}
+          actions={{
+            render: (trx) => (
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigate(`/admin/detail-transaction/${trx.transaction_id}`)
+                  }
+                  className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-100"
+                >
+                  Detail
+                </button>
 
                 {isAdminPusat && (
-                  <th className="px-5 py-4 font-semibold">Outlet</th>
+                  <button
+                    type="button"
+                    disabled={deleteTransaction.isPending}
+                    onClick={() => handleDelete(trx.transaction_id)}
+                    className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Hapus
+                  </button>
                 )}
+              </div>
+            ),
+          }}
+          emptyTitle="Transaksi tidak ditemukan"
+          emptyDescription="Belum ada transaksi atau filter tidak menemukan hasil."
+        />
 
-                <th className="px-5 py-4 font-semibold">Total</th>
-                <th className="px-5 py-4 font-semibold">Pembayaran</th>
-                <th className="px-5 py-4 text-center font-semibold">Aksi</th>
-              </tr>
-            </thead>
-
-            <tbody className="divide-y divide-gray-100">
-              {transactions.map((trx, index) => {
-                const transactionId = trx.transaction_id;
-
-                return (
-                  <tr
-                    key={transactionId}
-                    className="transition hover:bg-gray-50"
-                  >
-                    <td className="px-5 py-4 text-gray-400">
-                      {(transactionParams.page - 1) * transactionParams.limit +
-                        index +
-                        1}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <p className="font-semibold text-gray-800">
-                        {trx.invoice_number ?? "-"}
-                      </p>
-                    </td>
-
-                    <td className="whitespace-nowrap px-5 py-4 text-gray-600">
-                      {trx.created_at
-                        ? new Date(trx.created_at).toLocaleString("id-ID")
-                        : "-"}
-                    </td>
-
-                    <td className="px-5 py-4 font-medium text-gray-700">
-                      {trx.user?.name ?? "-"}
-                    </td>
-
-                    {isAdminPusat && (
-                      <td className="px-5 py-4">
-                        <span className="inline-flex whitespace-nowrap rounded-lg bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-600">
-                          {trx.outlet?.name ?? "-"}
-                        </span>
-                      </td>
-                    )}
-
-                    <td className="whitespace-nowrap px-5 py-4 font-semibold text-gray-800">
-                      {formatRupiah(trx.total)}
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <span className="inline-flex rounded-lg bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600">
-                        {trx.payment_method ?? "-"}
-                      </span>
-                    </td>
-
-                    <td className="px-5 py-4">
-                      <div className="flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            navigate(
-                              `/admin/detail-transaction/${transactionId}`,
-                            )
-                          }
-                          className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-100"
-                        >
-                          Detail
-                        </button>
-
-                        {isAdminPusat && (
-                          <button
-                            type="button"
-                            disabled={deleteTransaction.isPending}
-                            onClick={() => handleDelete(transactionId)}
-                            className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            Hapus
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-
-              {transactions.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={isAdminPusat ? 8 : 7}
-                    className="px-5 py-16 text-center"
-                  >
-                    <h3 className="font-semibold text-gray-700">
-                      Transaksi tidak ditemukan
-                    </h3>
-
-                    <p className="mt-1 text-sm text-gray-400">
-                      Belum ada transaksi atau filter tidak menemukan hasil.
-                    </p>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        {/* FOOTER PAGINATION */}
-        <div className="flex flex-col gap-4 border-t border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-gray-400">
-            Menampilkan{" "}
-            <span className="font-semibold text-gray-700">
-              {pagination?.from ?? 0}
-            </span>
-            {" sampai "}
-            <span className="font-semibold text-gray-700">
-              {pagination?.to ?? 0}
-            </span>
-            {" dari "}
-            <span className="font-semibold text-gray-700">
-              {pagination?.total ?? 0}
-            </span>
-            {" transaksi"}
-          </p>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={!pagination?.prev_page_url || isFetching}
-              onClick={() => handlePageChange(transactionParams.page - 1)}
-              className="rounded-xl bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Sebelumnya
-            </button>
-
-            <span className="text-sm font-semibold text-gray-700">
-              {pagination?.current_page ?? 1}
-              {" / "}
-              {pagination?.last_page ?? 1}
-            </span>
-
-            <button
-              type="button"
-              disabled={!pagination?.next_page_url || isFetching}
-              onClick={() => handlePageChange(transactionParams.page + 1)}
-              className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Berikutnya
-            </button>
-          </div>
-        </div>
+        {/* PAGINATION */}
+        <TablePagination
+          pagination={pagination}
+          isFetching={isFetching}
+          label="transaksi"
+          onPageChange={handlePageChange}
+        />
       </div>
     </div>
   );

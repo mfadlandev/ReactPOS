@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useOutlets } from "../../../context/OutletContext";
 import toast from "react-hot-toast";
-import ActionButtons from "../../../components/ActionButton";
+
 import SearchFilter from "../../../components/SearchFilter";
+import AddButton from "../../../components/AddButton";
+import DataTable from "../../../components/table/DataTable";
 
 export default function OutletPage() {
   const { outlets, isLoading, isError, isFetching, deleteOutlet } =
@@ -13,7 +15,7 @@ export default function OutletPage() {
   const navigate = useNavigate();
 
   // LIVE SEARCH
-  const filteredOutlets = outlets?.filter((outlet) => {
+  const filteredOutlets = (outlets ?? []).filter((outlet) => {
     const search = keyword.toLowerCase().trim();
 
     return (
@@ -58,6 +60,55 @@ export default function OutletPage() {
       (total, outlet) => total + Number(outlet.categories_count ?? 0),
       0,
     ) ?? 0;
+
+  // KONFIGURASI KOLOM DATATABLE
+  const columns = [
+    {
+      key: "number",
+      label: "#",
+      cellClassName: "text-gray-400",
+      render: (_, index) => index + 1,
+    },
+    {
+      key: "name",
+      label: "Nama Outlet",
+      render: (outlet) => (
+        <p className="whitespace-nowrap font-semibold text-gray-800">
+          {outlet.name}
+        </p>
+      ),
+    },
+    {
+      key: "address",
+      label: "Alamat",
+      cellClassName: "text-gray-600",
+      render: (outlet) => outlet.address || "-",
+    },
+    {
+      key: "phone",
+      label: "Telepon",
+      cellClassName: "whitespace-nowrap text-gray-600",
+      render: (outlet) => outlet.phone || "-",
+    },
+    {
+      key: "products_count",
+      label: "Produk",
+      render: (outlet) => (
+        <span className="inline-flex rounded-lg bg-green-50 px-3 py-1 text-xs font-semibold text-green-600">
+          {outlet.products_count ?? 0} produk
+        </span>
+      ),
+    },
+    {
+      key: "categories_count",
+      label: "Kategori",
+      render: (outlet) => (
+        <span className="inline-flex rounded-lg bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-600">
+          {outlet.categories_count ?? 0} kategori
+        </span>
+      ),
+    },
+  ];
 
   // LOADING
   if (isLoading) {
@@ -104,13 +155,9 @@ export default function OutletPage() {
           </p>
         </div>
 
-        <Link
-          to="/admin/add-outlet"
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700"
-        >
-          <span className="text-lg">+</span>
+        <AddButton onClick={() => navigate("/admin/add-outlet")}>
           Tambah Outlet
-        </Link>
+        </AddButton>
       </div>
 
       {/* STATISTIK */}
@@ -186,92 +233,27 @@ export default function OutletPage() {
           )}
         </div>
 
-        {/* TABLE CONTENT */}
-        <div
-          className={`overflow-x-auto transition ${
-            isFetching ? "opacity-60" : ""
-          }`}
-        >
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-gray-500">
-              <tr>
-                <th className="px-5 py-4 font-semibold">#</th>
-                <th className="px-5 py-4 font-semibold">Nama Outlet</th>
-                <th className="px-5 py-4 font-semibold">Alamat</th>
-                <th className="px-5 py-4 font-semibold">Telepon</th>
-                <th className="px-5 py-4 font-semibold">Produk</th>
-                <th className="px-5 py-4 font-semibold">Kategori</th>
-                <th className="px-5 py-4 text-center font-semibold">Aksi</th>
-              </tr>
-            </thead>
+        {/* DATA TABLE */}
+        <DataTable
+          columns={columns}
+          data={filteredOutlets}
+          rowKey="id"
+          isFetching={isFetching}
+          actions={{
+            onEdit: (outlet) => navigate(`/admin/edit-outlet/${outlet.id}`),
 
-            <tbody className="divide-y divide-gray-100">
-              {filteredOutlets?.map((outlet, index) => (
-                <tr key={outlet.id} className="transition hover:bg-gray-50">
-                  {/* NOMOR */}
-                  <td className="px-5 py-4 text-gray-400">{index + 1}</td>
+            onDelete: (outlet) => handleDelete(outlet.id),
 
-                  {/* NAMA OUTLET */}
-                  <td className="px-5 py-4">
-                    <p className="whitespace-nowrap font-semibold text-gray-800">
-                      {outlet.name}
-                    </p>
-                  </td>
+            isDeleting: deleteOutlet.isPending,
 
-                  {/* ALAMAT */}
-                  <td className="px-5 py-4 text-gray-600">
-                    {outlet.address || "-"}
-                  </td>
+            deleteTitle: "Hapus Outlet?",
 
-                  {/* TELEPON */}
-                  <td className="whitespace-nowrap px-5 py-4 text-gray-600">
-                    {outlet.phone || "-"}
-                  </td>
-
-                  {/* PRODUK */}
-                  <td className="px-5 py-4">
-                    <span className="inline-flex rounded-lg bg-green-50 px-3 py-1 text-xs font-semibold text-green-600">
-                      {outlet.products_count ?? 0} produk
-                    </span>
-                  </td>
-
-                  {/* KATEGORI */}
-                  <td className="px-5 py-4">
-                    <span className="inline-flex rounded-lg bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-600">
-                      {outlet.categories_count ?? 0} kategori
-                    </span>
-                  </td>
-
-                  {/* AKSI */}
-                  <td className="px-5 py-4">
-                    <ActionButtons
-                      onEdit={() => navigate(`/admin/edit-outlet/${outlet.id}`)}
-                      onDelete={() => handleDelete(outlet.id)}
-                      isDeleting={deleteOutlet.isPending}
-                      deleteTitle="Hapus Outlet?"
-                      deleteMessage={`Apakah kamu yakin ingin menghapus outlet ${outlet.name}?`}
-                    />
-                  </td>
-                </tr>
-              ))}
-
-              {/* DATA KOSONG */}
-              {filteredOutlets?.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="px-5 py-16 text-center">
-                    <h3 className="font-semibold text-gray-700">
-                      Outlet tidak ditemukan
-                    </h3>
-
-                    <p className="mt-1 text-sm text-gray-400">
-                      Coba gunakan kata kunci pencarian lain.
-                    </p>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+            deleteMessage: (outlet) =>
+              `Apakah kamu yakin ingin menghapus outlet ${outlet.name}?`,
+          }}
+          emptyTitle="Outlet tidak ditemukan"
+          emptyDescription="Coba gunakan kata kunci pencarian lain."
+        />
       </div>
     </div>
   );

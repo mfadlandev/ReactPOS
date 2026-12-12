@@ -2,8 +2,11 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useVouchers } from "../../../context/VoucherContext";
 import toast from "react-hot-toast";
-import ActionButtons from "../../../components/ActionButton";
+
 import SearchFilter from "../../../components/SearchFilter";
+import AddButton from "../../../components/AddButton";
+import DataTable from "../../../components/table/DataTable";
+import TablePagination from "../../../components/table/TablePagination";
 
 export default function VoucherPage() {
   const navigate = useNavigate();
@@ -21,7 +24,7 @@ export default function VoucherPage() {
   const [keyword, setKeyword] = useState("");
 
   // PENCARIAN VOUCHER
-  const filteredVouchers = vouchers.filter((voucher) => {
+  const filteredVouchers = (vouchers ?? []).filter((voucher) => {
     const search = keyword.toLowerCase().trim();
 
     return (
@@ -55,22 +58,120 @@ export default function VoucherPage() {
   const handleDelete = async (id) => {
     try {
       await deleteVoucher(id);
-
       toast.success("Voucher berhasil dihapus");
     } catch (error) {
       const message =
         error.response?.data?.message || "Gagal menghapus voucher";
 
       toast.error(message);
-
       throw error;
     }
   };
 
   // STATISTIK
-  const activeCount = vouchers.filter((voucher) => voucher.is_active).length;
+  const activeCount = (vouchers ?? []).filter(
+    (voucher) => voucher.is_active,
+  ).length;
 
-  const inactiveCount = vouchers.filter((voucher) => !voucher.is_active).length;
+  const inactiveCount = (vouchers ?? []).filter(
+    (voucher) => !voucher.is_active,
+  ).length;
+
+  // KONFIGURASI KOLOM DATATABLE
+  const columns = [
+    {
+      key: "number",
+      label: "#",
+      cellClassName: "text-gray-400",
+      render: (_, index) => (pagination?.from ?? 1) + index,
+    },
+    {
+      key: "voucher",
+      label: "Voucher",
+      render: (voucher) => (
+        <div className="min-w-40">
+          <p className="font-semibold text-gray-800">{voucher.code}</p>
+
+          <p className="mt-1 text-xs text-gray-400">{voucher.name || "-"}</p>
+
+          <p className="mt-1 text-xs text-blue-500">
+            {voucher.outlet?.name || "Semua Outlet"}
+          </p>
+        </div>
+      ),
+    },
+    {
+      key: "discount",
+      label: "Diskon",
+      cellClassName: "whitespace-nowrap",
+      render: (voucher) => (
+        <span className="font-semibold text-gray-800">
+          {voucher.discount_type === "percentage"
+            ? `${Number(voucher.discount_value)}%`
+            : `Rp ${formatRupiah(voucher.discount_value)}`}
+        </span>
+      ),
+    },
+    {
+      key: "min_purchase",
+      label: "Minimal Belanja",
+      cellClassName: "whitespace-nowrap",
+      render: (voucher) => `Rp ${formatRupiah(voucher.min_purchase)}`,
+    },
+    {
+      key: "quota",
+      label: "Kuota",
+      cellClassName: "whitespace-nowrap",
+      render: (voucher) =>
+        voucher.quota == null
+          ? "Tidak terbatas"
+          : `${voucher.used_count}/${voucher.quota}`,
+    },
+    {
+      key: "period",
+      label: "Masa Berlaku",
+      cellClassName: "whitespace-nowrap text-gray-600",
+      render: (voucher) => (
+        <>
+          <p>{formatDate(voucher.starts_at)}</p>
+
+          <p className="mt-1 text-xs text-gray-400">
+            s/d {formatDate(voucher.ends_at)}
+          </p>
+        </>
+      ),
+    },
+    {
+      key: "status",
+      label: "Status",
+      render: (voucher) => {
+        const isExpired =
+          voucher.ends_at && new Date(voucher.ends_at) < new Date();
+
+        if (isExpired) {
+          return (
+            <span className="inline-flex rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-600">
+              Kedaluwarsa
+            </span>
+          );
+        }
+
+        if (voucher.is_active) {
+          return (
+            <span className="inline-flex rounded-lg bg-green-50 px-3 py-1 text-xs font-semibold text-green-600">
+              Aktif
+            </span>
+          );
+        }
+
+        return (
+          <span className="inline-flex rounded-lg bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500">
+            Nonaktif
+          </span>
+        );
+      },
+    },
+  ];
 
   // LOADING
   if (isLoading) {
@@ -111,13 +212,9 @@ export default function VoucherPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => navigate("/admin/add-voucher")}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700"
-        >
-          <span className="text-lg">+</span>
+        <AddButton onClick={() => navigate("/admin/add-voucher")}>
           Tambah Voucher
-        </button>
+        </AddButton>
       </div>
 
       {/* STATISTIK */}
@@ -126,7 +223,7 @@ export default function VoucherPage() {
           <p className="text-sm font-medium text-gray-500">Total Voucher</p>
 
           <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
-            {pagination?.total ?? vouchers.length}
+            {pagination?.total ?? vouchers?.length ?? 0}
           </h2>
 
           <p className="mt-1 text-xs text-gray-400">Voucher terdaftar</p>
@@ -196,190 +293,39 @@ export default function VoucherPage() {
           )}
         </div>
 
-        {/* TABLE CONTENT */}
-        <div
-          className={`overflow-x-auto transition ${
-            isFetching ? "opacity-60" : ""
-          }`}
-        >
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-gray-500">
-              <tr>
-                <th className="px-5 py-4 font-semibold">#</th>
-                <th className="px-5 py-4 font-semibold">Voucher</th>
-                <th className="px-5 py-4 font-semibold">Diskon</th>
-                <th className="px-5 py-4 font-semibold">Minimal Belanja</th>
-                <th className="px-5 py-4 font-semibold">Kuota</th>
-                <th className="px-5 py-4 font-semibold">Masa Berlaku</th>
-                <th className="px-5 py-4 font-semibold">Status</th>
-                <th className="px-5 py-4 text-center font-semibold">Aksi</th>
-              </tr>
-            </thead>
+        {/* DATA TABLE */}
+        <DataTable
+          columns={columns}
+          data={filteredVouchers}
+          rowKey="voucher_id"
+          isFetching={isFetching}
+          actions={{
+            onEdit: (voucher) =>
+              navigate(`/admin/edit-voucher/${voucher.voucher_id}`),
 
-            <tbody className="divide-y divide-gray-100">
-              {filteredVouchers.map((voucher, index) => {
-                const isExpired =
-                  voucher.ends_at && new Date(voucher.ends_at) < new Date();
+            onDelete: (voucher) => handleDelete(voucher.voucher_id),
 
-                return (
-                  <tr
-                    key={voucher.voucher_id}
-                    className="transition hover:bg-gray-50"
-                  >
-                    {/* NOMOR */}
-                    <td className="px-5 py-4 text-gray-400">
-                      {(pagination?.from ?? 1) + index}
-                    </td>
+            deleteTitle: "Hapus Voucher?",
 
-                    {/* VOUCHER */}
-                    <td className="px-5 py-4">
-                      <div className="min-w-40">
-                        <p className="font-semibold text-gray-800">
-                          {voucher.code}
-                        </p>
-
-                        <p className="mt-1 text-xs text-gray-400">
-                          {voucher.name || "-"}
-                        </p>
-
-                        <p className="mt-1 text-xs text-blue-500">
-                          {voucher.outlet?.name || "Semua Outlet"}
-                        </p>
-                      </div>
-                    </td>
-
-                    {/* DISKON */}
-                    <td className="whitespace-nowrap px-5 py-4">
-                      <span className="font-semibold text-gray-800">
-                        {voucher.discount_type === "percentage"
-                          ? `${Number(voucher.discount_value)}%`
-                          : `Rp ${formatRupiah(voucher.discount_value)}`}
-                      </span>
-                    </td>
-
-                    {/* MINIMAL BELANJA */}
-                    <td className="whitespace-nowrap px-5 py-4">
-                      Rp {formatRupiah(voucher.min_purchase)}
-                    </td>
-
-                    {/* KUOTA */}
-                    <td className="whitespace-nowrap px-5 py-4">
-                      {voucher.quota == null
-                        ? "Tidak terbatas"
-                        : `${voucher.used_count}/${voucher.quota}`}
-                    </td>
-
-                    {/* MASA BERLAKU */}
-                    <td className="whitespace-nowrap px-5 py-4 text-gray-600">
-                      <p>{formatDate(voucher.starts_at)}</p>
-
-                      <p className="mt-1 text-xs text-gray-400">
-                        s/d {formatDate(voucher.ends_at)}
-                      </p>
-                    </td>
-
-                    {/* STATUS */}
-                    <td className="px-5 py-4">
-                      {isExpired ? (
-                        <span className="inline-flex rounded-lg bg-red-50 px-3 py-1 text-xs font-semibold text-red-600">
-                          Kedaluwarsa
-                        </span>
-                      ) : voucher.is_active ? (
-                        <span className="inline-flex rounded-lg bg-green-50 px-3 py-1 text-xs font-semibold text-green-600">
-                          Aktif
-                        </span>
-                      ) : (
-                        <span className="inline-flex rounded-lg bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-500">
-                          Nonaktif
-                        </span>
-                      )}
-                    </td>
-
-                    {/* AKSI */}
-                    <td className="px-5 py-4">
-                      <ActionButtons
-                        onEdit={() =>
-                          navigate(`/admin/edit-voucher/${voucher.voucher_id}`)
-                        }
-                        onDelete={() => handleDelete(voucher.voucher_id)}
-                        deleteTitle="Hapus Voucher?"
-                        deleteMessage={`Apakah kamu yakin ingin menghapus voucher ${voucher.code}?`}
-                      />
-                    </td>
-                  </tr>
-                );
-              })}
-
-              {/* DATA KOSONG */}
-              {filteredVouchers.length === 0 && (
-                <tr>
-                  <td colSpan={8} className="px-5 py-16 text-center">
-                    <h3 className="font-semibold text-gray-700">
-                      Voucher tidak ditemukan
-                    </h3>
-
-                    <p className="mt-1 text-sm text-gray-400">
-                      Coba gunakan kata kunci lain.
-                    </p>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+            deleteMessage: (voucher) =>
+              `Apakah kamu yakin ingin menghapus voucher ${voucher.code}?`,
+          }}
+          emptyTitle="Voucher tidak ditemukan"
+          emptyDescription="Coba gunakan kata kunci lain."
+        />
 
         {/* PAGINATION */}
-        <div className="flex flex-col items-center justify-between gap-4 border-t border-gray-100 p-5 sm:flex-row">
-          <p className="text-sm text-gray-400">
-            Menampilkan{" "}
-            <span className="font-semibold text-gray-700">
-              {pagination?.from ?? 0}
-            </span>{" "}
-            sampai{" "}
-            <span className="font-semibold text-gray-700">
-              {pagination?.to ?? 0}
-            </span>{" "}
-            dari{" "}
-            <span className="font-semibold text-gray-700">
-              {pagination?.total ?? 0}
-            </span>{" "}
-            voucher
-          </p>
-
-          <div className="flex items-center gap-3">
-            <button
-              disabled={pagination?.current_page <= 1 || isFetching}
-              onClick={() =>
-                setVoucherParams((prev) => ({
-                  ...prev,
-                  page: prev.page - 1,
-                }))
-              }
-              className="rounded-xl bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Sebelumnya
-            </button>
-
-            <span className="text-sm font-semibold text-gray-700">
-              {pagination?.current_page ?? 1} / {pagination?.last_page ?? 1}
-            </span>
-
-            <button
-              disabled={
-                pagination?.current_page >= pagination?.last_page || isFetching
-              }
-              onClick={() =>
-                setVoucherParams((prev) => ({
-                  ...prev,
-                  page: prev.page + 1,
-                }))
-              }
-              className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Berikutnya
-            </button>
-          </div>
-        </div>
+        <TablePagination
+          pagination={pagination}
+          isFetching={isFetching}
+          label="voucher"
+          onPageChange={(page) =>
+            setVoucherParams((prev) => ({
+              ...prev,
+              page,
+            }))
+          }
+        />
       </div>
     </div>
   );

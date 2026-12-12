@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import ActionButtons from "../../../components/ActionButton";
 import SearchFilter from "../../../components/SearchFilter";
+import AddButton from "../../../components/AddButton";
 
 export default function AkunPage() {
   const {
@@ -63,11 +64,11 @@ export default function AkunPage() {
 
   const roles = Array.isArray(rolesResponse)
     ? rolesResponse
-    : rolesResponse?.data ?? [];
+    : (rolesResponse?.data ?? []);
 
   const outlets = Array.isArray(outletsResponse)
     ? outletsResponse
-    : outletsResponse?.data ?? [];
+    : (outletsResponse?.data ?? []);
 
   // ROLE YANG BISA DIPILIH
   const filteredRoles = isAdminPusat
@@ -124,9 +125,7 @@ export default function AkunPage() {
       await deleteAccount(id);
       toast.success("Akun berhasil dihapus");
     } catch (error) {
-      toast.error(
-        error.response?.data?.message ?? "Gagal menghapus akun",
-      );
+      toast.error(error.response?.data?.message ?? "Gagal menghapus akun");
 
       throw error;
     }
@@ -153,9 +152,7 @@ export default function AkunPage() {
   if (isError) {
     return (
       <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
-        <p className="font-semibold text-red-600">
-          Gagal memuat data akun
-        </p>
+        <p className="font-semibold text-red-600">Gagal memuat data akun</p>
 
         <p className="mt-1 text-sm text-red-400">
           Silakan coba refresh halaman.
@@ -178,61 +175,44 @@ export default function AkunPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => navigate("/admin/add-account")}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white shadow-sm shadow-blue-200 transition hover:bg-blue-700"
-        >
-          <span className="text-lg">+</span>
+        <AddButton onClick={() => navigate("/admin/add-account")}>
           Tambah Akun
-        </button>
+        </AddButton>
       </div>
 
       {/* STATISTIK */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-gray-500">
-            Total Akun
-          </p>
+          <p className="text-sm font-medium text-gray-500">Total Akun</p>
 
           <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
             {pagination.total ?? 0}
           </h2>
 
-          <p className="mt-1 text-xs text-gray-400">
-            Akun terdaftar
-          </p>
+          <p className="mt-1 text-xs text-gray-400">Akun terdaftar</p>
         </div>
 
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-gray-500">
-            Total Admin
-          </p>
+          <p className="text-sm font-medium text-gray-500">Total Admin</p>
 
           <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
             {
               accounts.filter((account) =>
-                ["admin_pusat", "admin_outlet"].includes(
-                  account.role?.name,
-                ),
+                ["admin_pusat", "admin_outlet"].includes(account.role?.name),
               ).length
             }
           </h2>
 
-          <p className="mt-1 text-xs text-gray-400">
-            Admin pada halaman ini
-          </p>
+          <p className="mt-1 text-xs text-gray-400">Admin pada halaman ini</p>
         </div>
 
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-          <p className="text-sm font-medium text-gray-500">
-            Akun Karyawan
-          </p>
+          <p className="text-sm font-medium text-gray-500">Akun Karyawan</p>
 
           <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
             {
-              accounts.filter(
-                (account) => account.role?.name === "karyawan",
-              ).length
+              accounts.filter((account) => account.role?.name === "karyawan")
+                .length
             }
           </h2>
 
@@ -245,9 +225,7 @@ export default function AkunPage() {
       {/* SEARCH FILTER */}
       <div>
         <div className="mb-4">
-          <h2 className="font-bold text-gray-800">
-            Cari dan Filter Akun
-          </h2>
+          <h2 className="font-bold text-gray-800">Cari dan Filter Akun</h2>
 
           <p className="mt-1 text-sm text-gray-400">
             Temukan akun berdasarkan nama, email, role, atau outlet.
@@ -263,8 +241,7 @@ export default function AkunPage() {
               key: "role",
               value: selectedRole,
               placeholder: "Semua Role",
-              onChange: (value) =>
-                handleFilterChange("role_id", value),
+              onChange: (value) => handleFilterChange("role_id", value),
               options: filteredRoles.map((role) => ({
                 value: String(role.id),
                 label: role.name.replaceAll("_", " "),
@@ -278,8 +255,7 @@ export default function AkunPage() {
                     placeholder: loadingOutlets
                       ? "Memuat outlet..."
                       : "Semua Outlet",
-                    onChange: (value) =>
-                      handleFilterChange("outlet_id", value),
+                    onChange: (value) => handleFilterChange("outlet_id", value),
                     options: outlets.map((outlet) => ({
                       value: String(outlet.id),
                       label: outlet.name,
@@ -297,9 +273,7 @@ export default function AkunPage() {
         {/* TABLE HEADER */}
         <div className="flex flex-col gap-2 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-bold text-gray-800">
-              Daftar Akun
-            </h2>
+            <h2 className="font-bold text-gray-800">Daftar Akun</h2>
 
             <p className="mt-1 text-sm text-gray-400">
               Data akun pengguna POS.
@@ -327,18 +301,13 @@ export default function AkunPage() {
                 <th className="px-5 py-4 font-semibold">Email</th>
                 <th className="px-5 py-4 font-semibold">Role</th>
                 <th className="px-5 py-4 font-semibold">Outlet</th>
-                <th className="px-5 py-4 text-center font-semibold">
-                  Aksi
-                </th>
+                <th className="px-5 py-4 text-center font-semibold">Aksi</th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-gray-100">
               {filteredAccounts.map((account, index) => (
-                <tr
-                  key={account.id}
-                  className="transition hover:bg-gray-50"
-                >
+                <tr key={account.id} className="transition hover:bg-gray-50">
                   <td className="px-5 py-4 text-gray-400">
                     {(pagination.from ?? 1) + index}
                   </td>
@@ -349,9 +318,7 @@ export default function AkunPage() {
                     </p>
                   </td>
 
-                  <td className="px-5 py-4 text-gray-500">
-                    {account.email}
-                  </td>
+                  <td className="px-5 py-4 text-gray-500">{account.email}</td>
 
                   <td className="px-5 py-4">
                     <span
@@ -427,9 +394,7 @@ export default function AkunPage() {
 
           <div className="flex items-center gap-3">
             <button
-              disabled={
-                (pagination.current_page ?? 1) <= 1 || isFetching
-              }
+              disabled={(pagination.current_page ?? 1) <= 1 || isFetching}
               onClick={() =>
                 setAccountParams((prev) => ({
                   ...prev,
@@ -442,14 +407,13 @@ export default function AkunPage() {
             </button>
 
             <span className="text-sm font-semibold text-gray-700">
-              {pagination.current_page ?? 1} /{" "}
-              {pagination.last_page ?? 1}
+              {pagination.current_page ?? 1} / {pagination.last_page ?? 1}
             </span>
 
             <button
               disabled={
-                (pagination.current_page ?? 1) >=
-                  (pagination.last_page ?? 1) || isFetching
+                (pagination.current_page ?? 1) >= (pagination.last_page ?? 1) ||
+                isFetching
               }
               onClick={() =>
                 setAccountParams((prev) => ({
