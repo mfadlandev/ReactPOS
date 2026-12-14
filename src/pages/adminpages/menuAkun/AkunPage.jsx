@@ -4,7 +4,7 @@ import { useAccounts } from "../../../context/AccountContext";
 import { useProducts } from "../../../context/ProductContext";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
-
+import ColorOutlet from "../../../components/ColorOutlet";
 import SearchFilter from "../../../components/SearchFilter";
 import AddButton from "../../../components/AddButton";
 import DataTable from "../../../components/table/DataTable";
@@ -176,9 +176,10 @@ export default function AkunPage() {
       key: "outlet",
       label: "Outlet",
       render: (account) => (
-        <span className="inline-flex whitespace-nowrap rounded-lg bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">
-          {account.outlet?.name ?? "Pusat"}
-        </span>
+        <ColorOutlet
+          name={account.outlet?.name ?? "Pusat"}
+          outletId={account.outlet_id ?? account.outlet?.id}
+        />
       ),
     },
   ];

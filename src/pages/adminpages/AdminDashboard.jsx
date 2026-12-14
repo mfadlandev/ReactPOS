@@ -3,14 +3,20 @@ import { useQuery } from "@tanstack/react-query";
 import { useDashboard } from "../../context/DashboardContext";
 import { useAuth } from "../../context/AuthContext";
 
-const chartColors = [
-  "bg-indigo-500",
-  "bg-emerald-500",
-  "bg-amber-500",
-  "bg-purple-500",
-  "bg-pink-500",
-  "bg-cyan-500",
-];
+// Generate warna outlet otomatis berdasarkan ID
+const generateOutletColor = (outletId, light = false) => {
+  const id = Number(outletId) || 1;
+  const hue = (id * 137.508) % 360;
+
+  return light
+    ? {
+        backgroundColor: `hsl(${hue}, 75%, 94%)`,
+        color: `hsl(${hue}, 65%, 35%)`,
+      }
+    : {
+        backgroundColor: `hsl(${hue}, 65%, 50%)`,
+      };
+};
 
 const formatRupiah = (value) =>
   new Intl.NumberFormat("id-ID", {
@@ -195,12 +201,11 @@ export default function AdminDashboard() {
 
         {/* LEGEND */}
         <div className="flex flex-wrap gap-5 mb-8">
-          {salesByOutlet.map((outlet, index) => (
+          {salesByOutlet.map((outlet) => (
             <div key={outlet.outlet_id} className="flex items-center gap-2">
               <span
-                className={`w-3 h-3 rounded-sm ${
-                  chartColors[index % chartColors.length]
-                }`}
+                className="w-3 h-3 rounded-sm"
+                style={generateOutletColor(outlet.outlet_id)}
               />
 
               <span className="text-sm text-gray-600">
@@ -233,7 +238,7 @@ export default function AdminDashboard() {
                       className="flex-1 h-full flex flex-col justify-end items-center"
                     >
                       <div className="flex items-end justify-center gap-1 w-full flex-1">
-                        {salesByOutlet.map((outlet, outletIndex) => {
+                        {salesByOutlet.map((outlet) => {
                           const value = Number(
                             outlet.monthly_sales[monthIndex] ?? 0,
                           );
@@ -246,14 +251,13 @@ export default function AdminDashboard() {
                               className="flex-1 max-w-7 h-full flex items-end"
                             >
                               <div
-                                className={`w-full rounded-t-md ${
-                                  chartColors[outletIndex % chartColors.length]
-                                }`}
+                                className="w-full rounded-t-md cursor-pointer transition-all duration-200 hover:opacity-75 hover:scale-x-110"
                                 style={{
+                                  ...generateOutletColor(outlet.outlet_id),
                                   height: `${height}%`,
                                   minHeight: value > 0 ? "3px" : "0",
                                 }}
-                                title={`${outlet.outlet_name}: ${formatRupiah(value)}`}
+                                title={`${outlet.outlet_name}\n${month.label}\nPendapatan: ${formatRupiah(value)}`}
                               />
                             </div>
                           );
@@ -296,47 +300,88 @@ export default function AdminDashboard() {
               <tr>
                 <th className="px-6 py-4 font-medium">Invoice</th>
                 <th className="px-6 py-4 font-medium">Kasir</th>
+
                 {isAdminPusat && (
                   <th className="px-6 py-4 font-medium">Outlet</th>
                 )}
+
                 <th className="px-6 py-4 font-medium">Total</th>
+                <th className="px-6 py-4 font-medium">Pembayaran</th>
                 <th className="px-6 py-4 font-medium">Tanggal</th>
               </tr>
             </thead>
 
             <tbody>
-              {recentTransactions.map((transaction) => (
-                <tr
-                  key={transaction.transaction_id}
-                  className="border-t border-gray-100 hover:bg-gray-50 transition"
-                >
-                  <td className="px-6 py-4 font-semibold text-gray-700">
-                    {transaction.invoice_number}
-                  </td>
+              {recentTransactions.length > 0 ? (
+                recentTransactions.map((transaction) => {
+                  const paymentMethod =
+                    transaction.payment_method?.toLowerCase();
 
-                  <td className="px-6 py-4 text-gray-600">
-                    {transaction.cashier}
-                  </td>
+                  return (
+                    <tr
+                      key={transaction.transaction_id}
+                      className="border-t border-gray-100 hover:bg-gray-50 transition"
+                    >
+                      <td className="px-6 py-4 font-semibold text-gray-700 whitespace-nowrap">
+                        {transaction.invoice_number ?? "-"}
+                      </td>
 
-                  {isAdminPusat && (
-                    <td className="px-6 py-4 text-gray-600">
-                      {transaction.outlet_name}
-                    </td>
-                  )}
+                      <td className="px-6 py-4 text-gray-600">
+                        {transaction.cashier ?? "-"}
+                      </td>
 
-                  <td className="px-6 py-4 font-medium text-gray-800">
-                    {Number(transaction.total).toLocaleString("id-ID", {
-                      style: "currency",
-                      currency: "IDR",
-                      maximumFractionDigits: 0,
-                    })}
-                  </td>
+                      {isAdminPusat && (
+                        <td className="px-6 py-4">
+                          <span
+                            className="inline-flex whitespace-nowrap rounded-lg px-3 py-1 text-xs font-semibold"
+                            style={generateOutletColor(
+                              transaction.outlet_id,
+                              true,
+                            )}
+                          >
+                            {transaction.outlet_name ?? "-"}
+                          </span>
+                        </td>
+                      )}
 
-                  <td className="px-6 py-4 text-gray-600">
-                    {transaction.payment_method}
+                      <td className="px-6 py-4 font-semibold text-gray-800 whitespace-nowrap">
+                        {formatRupiah(transaction.total)}
+                      </td>
+
+                      <td className="px-6 py-4">
+                        <span
+                          className={`inline-flex whitespace-nowrap rounded-lg px-3 py-1 text-xs font-semibold ${
+                            paymentMethod === "qris"
+                              ? "bg-purple-50 text-purple-600"
+                              : paymentMethod === "cash"
+                                ? "bg-emerald-50 text-emerald-600"
+                                : "bg-gray-100 text-gray-600"
+                          }`}
+                        >
+                          {transaction.payment_method?.toUpperCase() ?? "-"}
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-4 text-gray-600 whitespace-nowrap">
+                        {transaction.created_at
+                          ? new Date(transaction.created_at).toLocaleString(
+                              "id-ID",
+                            )
+                          : "-"}
+                      </td>
+                    </tr>
+                  );
+                })
+              ) : (
+                <tr>
+                  <td
+                    colSpan={isAdminPusat ? 6 : 5}
+                    className="px-6 py-12 text-center text-gray-400"
+                  >
+                    Belum ada transaksi pada periode ini.
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>

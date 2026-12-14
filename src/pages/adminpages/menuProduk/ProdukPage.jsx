@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useProducts } from "../../../context/ProductContext";
 import toast from "react-hot-toast";
-
+import ColorOutlet from "../../../components/ColorOutlet";
 import SearchFilter from "../../../components/SearchFilter";
 import AddButton from "../../../components/AddButton";
 import DataTable from "../../../components/table/DataTable";
@@ -216,9 +216,10 @@ export default function ProdukPage() {
       key: "outlet",
       label: "Outlet",
       render: (p) => (
-        <span className="inline-flex whitespace-nowrap rounded-lg bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-600">
-          {p.outlet?.name ?? p.outlet_name ?? `Outlet ID ${p.outlet_id ?? "-"}`}
-        </span>
+         <ColorOutlet
+      name={p.outlet?.name ?? p.outlet_name}
+      outletId={p.outlet_id ?? p.outlet?.id}
+    />
       ),
     },
     {

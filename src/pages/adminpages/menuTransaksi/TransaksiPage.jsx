@@ -3,7 +3,7 @@ import { useProducts } from "../../../context/ProductContext";
 import { useTransactions } from "../../../context/TransactionContext";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
-
+import ColorOutlet from "../../../components/ColorOutlet";
 import SearchFilter from "../../../components/SearchFilter";
 import DataTable from "../../../components/table/DataTable";
 import TablePagination from "../../../components/table/TablePagination";
@@ -145,9 +145,10 @@ export default function TransaksiPage() {
             key: "outlet",
             label: "Outlet",
             render: (trx) => (
-              <span className="inline-flex whitespace-nowrap rounded-lg bg-purple-50 px-3 py-1 text-xs font-semibold text-purple-600">
-                {trx.outlet?.name ?? "-"}
-              </span>
+              <ColorOutlet
+                name={trx.outlet?.name ?? trx.outlet_name}
+                outletId={trx.outlet_id ?? trx.outlet?.id}
+              />
             ),
           },
         ]
@@ -161,11 +162,21 @@ export default function TransaksiPage() {
     {
       key: "payment_method",
       label: "Pembayaran",
-      render: (trx) => (
-        <span className="inline-flex rounded-lg bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-600">
-          {trx.payment_method ?? "-"}
-        </span>
-      ),
+      render: (trx) => {
+        const isQris = trx.payment_method?.toLowerCase() === "qris";
+
+        return (
+          <span
+            className={`inline-flex whitespace-nowrap rounded-lg px-3 py-1 text-xs font-semibold ${
+              isQris
+                ? "bg-purple-50 text-purple-600"
+                : "bg-emerald-50 text-emerald-600"
+            }`}
+          >
+            {isQris ? "QRIS" : "Cash"}
+          </span>
+        );
+      },
     },
   ];
 
