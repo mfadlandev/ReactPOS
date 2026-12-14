@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import logo from "../assets/logo.jpeg";
 
 const EyeIcon = ({ isVisible }) => (
   <svg
@@ -62,7 +63,7 @@ export default function LoginPage() {
       console.error(err);
       setError(
         err?.response?.data?.message ||
-        "Email atau password tidak valid. Silakan coba lagi."
+          "Email atau password tidak valid. Silakan coba lagi.",
       );
     } finally {
       setIsSubmitting(false);
@@ -71,26 +72,19 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-white flex items-center justify-center p-4 relative overflow-hidden">
-
       {/* Background decoration */}
       <div className="absolute -top-32 -left-32 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl" />
       <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl" />
 
       <div className="relative w-full max-w-md">
-
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-indigo-600 shadow-lg shadow-indigo-600/30 mb-5">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="w-8 h-8 text-white"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={1.8}
-            >
-              <path d="M3 10h18M5 10V6l7-3 7 3v4M5 10v10h14V10M9 20v-6h6v6" />
-            </svg>
+          <div className="flex justify-center mb-5">
+            <img
+              src={logo}
+              alt="Logo POS Multi Outlet"
+              className="w-20 h-20 object-contain rounded-2xl"
+            />
           </div>
 
           <h1 className="text-3xl font-bold tracking-tight">
@@ -104,18 +98,17 @@ export default function LoginPage() {
 
         {/* Login Card */}
         <div className="bg-white rounded-2xl shadow-2xl p-7 sm:p-9">
-
           <div className="mb-7">
             <h2 className="text-2xl font-bold text-slate-800">
               Selamat Datang!
             </h2>
+
             <p className="text-sm text-slate-500 mt-2">
               Silakan masuk menggunakan akun Anda.
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
-
             {/* Error */}
             {error && (
               <div className="flex items-start gap-3 p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
@@ -132,6 +125,7 @@ export default function LoginPage() {
                     d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
                   />
                 </svg>
+
                 <span>{error}</span>
               </div>
             )}
@@ -192,7 +186,15 @@ export default function LoginPage() {
                     stroke="currentColor"
                     viewBox="0 0 24 24"
                   >
-                    <rect x="4" y="10" width="16" height="11" rx="2" strokeWidth={1.8} />
+                    <rect
+                      x="4"
+                      y="10"
+                      width="16"
+                      height="11"
+                      rx="2"
+                      strokeWidth={1.8}
+                    />
+
                     <path
                       strokeWidth={1.8}
                       strokeLinecap="round"
@@ -216,7 +218,9 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute inset-y-0 right-0 px-3.5 flex items-center text-slate-400 hover:text-indigo-600 transition"
-                  aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+                  aria-label={
+                    showPassword ? "Sembunyikan password" : "Tampilkan password"
+                  }
                 >
                   <EyeIcon isVisible={showPassword} />
                 </button>
@@ -244,6 +248,7 @@ export default function LoginPage() {
                       stroke="currentColor"
                       strokeWidth="4"
                     />
+
                     <path
                       className="opacity-90"
                       fill="currentColor"
@@ -271,9 +276,9 @@ export default function LoginPage() {
                 </>
               )}
             </button>
-
           </form>
 
+          {/* Footer */}
           <div className="mt-7 pt-6 border-t border-slate-100 text-center">
             <p className="text-xs text-slate-400">
               © {new Date().getFullYear()} POS Multi Outlet
