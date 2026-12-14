@@ -23,11 +23,9 @@ export default function ProductForm() {
     queryFn: getCurrentUser,
   });
 
-  // Antisipasi response API berbentuk data atau langsung user
   const currentUser = userResponse?.data ?? userResponse;
 
   const roleName = currentUser?.role?.name ?? currentUser?.role;
-
   const isAdminPusat = roleName === "admin_pusat";
 
   // Ambil outlet hanya untuk admin pusat
@@ -40,9 +38,6 @@ export default function ProductForm() {
     queryFn: getOutlets,
     enabled: !loadingUser && isAdminPusat,
   });
-
-  console.log("DATA OUTLETS:", outlets);
-  console.log("ERROR OUTLETS:", errorOutlets);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -58,6 +53,16 @@ export default function ProductForm() {
   const [previewImage, setPreviewImage] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Tentukan outlet yang sedang digunakan
+  const selectedOutletId = isAdminPusat
+    ? formData.outlet_id
+    : currentUser?.outlet_id;
+
+  // Filter kategori berdasarkan outlet
+  const filteredCategories = categories.filter(
+    (category) => String(category.outlet_id) === String(selectedOutletId),
+  );
+
   // HANDLE INPUT
   const handleChange = (e) => {
     const { name, value, files } = e.target;
@@ -71,14 +76,27 @@ export default function ProductForm() {
       }));
 
       setPreviewImage(file ? URL.createObjectURL(file) : null);
-
       return;
     }
 
     setFormData((prev) => ({
       ...prev,
       [name]: value,
+
+      // Reset kategori ketika outlet berubah
+      ...(name === "outlet_id" && {
+        category_id: "",
+      }),
     }));
+
+    // Bersihkan error kategori ketika outlet diganti
+    if (name === "outlet_id") {
+      setErrors((prev) => ({
+        ...prev,
+        outlet_id: undefined,
+        category_id: undefined,
+      }));
+    }
   };
 
   // SUBMIT FORM
@@ -87,6 +105,12 @@ export default function ProductForm() {
 
     setErrors({});
 
+    // Pastikan user sudah dimuat
+    if (loadingUser || !currentUser) {
+      toast.error("Data user belum tersedia.");
+      return;
+    }
+
     // Admin pusat wajib memilih outlet
     if (isAdminPusat && !formData.outlet_id) {
       setErrors({
@@ -94,6 +118,16 @@ export default function ProductForm() {
       });
 
       toast.error("Pilih outlet terlebih dahulu.");
+      return;
+    }
+
+    // Pastikan kategori sudah dipilih
+    if (!formData.category_id) {
+      setErrors({
+        category_id: ["Silakan pilih kategori terlebih dahulu."],
+      });
+
+      toast.error("Pilih kategori terlebih dahulu.");
       return;
     }
 
@@ -121,14 +155,16 @@ export default function ProductForm() {
 
       toast.success("Produk berhasil ditambahkan!");
 
-      navigate("/Admin/produk");
+      navigate("/admin/produk");
     } catch (error) {
       console.error("ADD PRODUCT ERROR:", error.response?.data);
 
       if (error.response?.status === 422) {
         setErrors(error.response.data.errors || {});
 
-        toast.error("Periksa kembali data produk.");
+        toast.error(
+          error.response?.data?.message || "Periksa kembali data produk.",
+        );
       } else {
         toast.error(
           error.response?.data?.message || "Gagal menambahkan produk.",
@@ -186,7 +222,6 @@ export default function ProductForm() {
                 className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm bg-gray-100"
               />
             ) : isAdminPusat ? (
-              // ADMIN PUSAT: DROPDOWN AKTIF
               <select
                 name="outlet_id"
                 value={formData.outlet_id}
@@ -211,7 +246,6 @@ export default function ProductForm() {
                 ))}
               </select>
             ) : (
-              // ADMIN OUTLET: OTOMATIS SESUAI AKUN
               <input
                 type="text"
                 value={
@@ -260,7 +294,11 @@ export default function ProductForm() {
               name="category_id"
               value={formData.category_id}
               onChange={handleChange}
-              disabled={loadingCategories}
+              disabled={
+                loadingCategories ||
+                !selectedOutletId ||
+                filteredCategories.length === 0
+              }
               className={`w-full rounded-xl border px-4 py-3 text-sm bg-white outline-none ${
                 errors.category_id ? "border-red-400" : "border-gray-200"
               }`}
@@ -268,10 +306,14 @@ export default function ProductForm() {
               <option value="">
                 {loadingCategories
                   ? "Memuat kategori..."
-                  : "-- Pilih Kategori --"}
+                  : !selectedOutletId
+                    ? "Pilih outlet terlebih dahulu"
+                    : filteredCategories.length === 0
+                      ? "Belum ada kategori pada outlet ini"
+                      : "-- Pilih Kategori --"}
               </option>
 
-              {categories.map((category) => (
+              {filteredCategories.map((category) => (
                 <option key={category.category_id} value={category.category_id}>
                   {category.category}
                 </option>
@@ -393,7 +435,7 @@ export default function ProductForm() {
         {/* FOOTER */}
         <div className="flex flex-col sm:flex-row justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50">
           <Link
-            to="/Admin/produk"
+            to="/admin/produk"
             className="px-5 py-3 rounded-xl bg-white border border-gray-200 hover:bg-gray-100 text-gray-600 text-sm font-semibold text-center transition"
           >
             Batal
