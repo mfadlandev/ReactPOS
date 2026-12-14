@@ -13,9 +13,9 @@ export default function Sidebar({ sidebarOpen }) {
         ${sidebarOpen ? "flex" : "hidden"}
         md:flex
         fixed top-0 left-0 z-40
-        w-64 h-screen
+        w-64 h-dvh
         flex-col
-        p-4
+        p-4 pb-[max(1rem,env(safe-area-inset-bottom))]
       `}
     >
       {/* Menu */}
