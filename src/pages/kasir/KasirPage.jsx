@@ -9,9 +9,9 @@ export default function KasirPage() {
     return <Navigate to="/login" />;
   }
   return (
-    <>
+    <div className="w-full flex-1 min-w-0 flex flex-col lg:flex-row gap-4 lg:gap-3">
       <MenuKiri />
       <MenuKanan />
-    </>
+    </div>
   );
 }

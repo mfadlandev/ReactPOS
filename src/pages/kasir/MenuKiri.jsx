@@ -80,9 +80,9 @@ export default function MenuKiri() {
   return (
     <>
       {/* Menu sebelah kiri */}
-      <div className="w-full bg-white rounded-3xl min-h-screen shadow-xl border border-black/30 p-5 flex flex-col">
+      <div className="w-full min-w-0 lg:flex-1 bg-white rounded-2xl sm:rounded-3xl lg:min-h-screen shadow-xl border border-black/30 p-3 sm:p-5 flex flex-col">
         {/* Navbar kategori */}
-        <div className="flex flex-wrap gap-2 rounded-3xl shadow-xl border border-black/20 p-3 shrink-0">
+        <div className="flex flex-nowrap md:flex-wrap gap-2 overflow-x-auto md:overflow-visible rounded-2xl sm:rounded-3xl shadow-xl border border-black/20 p-2.5 sm:p-3 shrink-0 *:shrink-0">
           <Navbar
             active={active === "Semua Produk"}
             onClick={() =>
@@ -115,7 +115,7 @@ export default function MenuKiri() {
         />
 
         {/* Daftar produk */}
-        <div className="grid grid-cols-4 mt-5 gap-5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(max(9rem,calc((100%-3rem)/4)),1fr))] mt-4 sm:mt-5 gap-4 md:max-h-[64vw] md:overflow-y-auto md:overscroll-contain md:pr-1 lg:max-h-none lg:overflow-visible lg:pr-0">
           {products.map((item) => (
             <CardProduk
               key={item.product_id ?? item.id}
@@ -125,7 +125,7 @@ export default function MenuKiri() {
         </div>
 
         {/* Pagination */}
-        <div className="flex justify-center items-center gap-3 mt-auto pt-6">
+        <div className="flex flex-wrap justify-center items-center gap-2 sm:gap-3 mt-auto pt-6 text-sm sm:text-base">
           <button
             disabled={pagination?.current_page <= 1}
             onClick={() =>
@@ -134,7 +134,7 @@ export default function MenuKiri() {
                 page: productParams.page - 1,
               })
             }
-            className="px-4 py-2 rounded-lg bg-gray-200 disabled:opacity-50"
+            className="px-4 py-2.5 rounded-lg bg-gray-200 disabled:opacity-50"
           >
             Sebelumnya
           </button>
@@ -155,7 +155,7 @@ export default function MenuKiri() {
                 page: productParams.page + 1,
               })
             }
-            className="px-4 py-2 rounded-lg bg-black text-white disabled:opacity-50"
+            className="px-4 py-2.5 rounded-lg bg-black text-white disabled:opacity-50"
           >
             Selanjutnya
           </button>

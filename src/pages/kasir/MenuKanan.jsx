@@ -10,7 +10,7 @@ export default function MenuKanan() {
   const [tipe, setTipe] = useState("Dine In");
   return (
     <>
-      <div className="bg-white w-2xl rounded-3xl min-h-screen flex flex-col p-5 shadow-xl border border-black/30">
+      <div className="bg-white flex flex-col shadow-xl border border-black/30 rounded-2xl sm:rounded-3xl p-4 sm:p-5 w-full lg:w-[38%] lg:min-w-85 lg:max-w-120 lg:shrink-0 lg:min-h-screen">
         <MenuPelanggan
           nama={nama}
           setNama={setNama}
