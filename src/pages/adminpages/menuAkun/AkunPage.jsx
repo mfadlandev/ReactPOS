@@ -4,9 +4,11 @@ import { useAccounts } from "../../../context/AccountContext";
 import { useProducts } from "../../../context/ProductContext";
 import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
-import ActionButtons from "../../../components/ActionButton";
+
 import SearchFilter from "../../../components/SearchFilter";
 import AddButton from "../../../components/AddButton";
+import DataTable from "../../../components/table/DataTable";
+import TablePagination from "../../../components/table/TablePagination";
 
 export default function AkunPage() {
   const {
@@ -18,6 +20,7 @@ export default function AkunPage() {
   } = useAccounts();
 
   const { getCurrentUser, getOutlets } = useProducts();
+
   const navigate = useNavigate();
 
   const [keyword, setKeyword] = useState("");
@@ -59,6 +62,7 @@ export default function AkunPage() {
     enabled: !loadingUser && isAdminPusat,
   });
 
+  // DATA
   const accounts = accountsResponse?.data ?? [];
   const pagination = accountsResponse ?? {};
 
@@ -70,22 +74,10 @@ export default function AkunPage() {
     ? outletsResponse
     : (outletsResponse?.data ?? []);
 
-  // ROLE YANG BISA DIPILIH
+  // FILTER ROLE BERDASARKAN HAK AKSES
   const filteredRoles = isAdminPusat
     ? roles
     : roles.filter((role) => role.name === "karyawan");
-
-  // LIVE SEARCH
-  const filteredAccounts = accounts.filter((account) => {
-    const search = keyword.toLowerCase();
-
-    return (
-      account.name?.toLowerCase().includes(search) ||
-      account.email?.toLowerCase().includes(search) ||
-      account.role?.name?.toLowerCase().includes(search) ||
-      account.outlet?.name?.toLowerCase().includes(search)
-    );
-  });
 
   // FILTER CHANGE
   const handleFilterChange = (name, value) => {
@@ -100,6 +92,17 @@ export default function AkunPage() {
     setAccountParams((prev) => ({
       ...prev,
       [name]: value,
+      page: 1,
+    }));
+  };
+
+  // SEARCH CHANGE
+  const handleSearchChange = (value) => {
+    setKeyword(value);
+
+    setAccountParams((prev) => ({
+      ...prev,
+      keyword: value,
       page: 1,
     }));
   };
@@ -130,6 +133,55 @@ export default function AkunPage() {
       throw error;
     }
   };
+
+  // TABLE COLUMNS
+  const columns = [
+    {
+      key: "number",
+      label: "#",
+      render: (_, index) => (pagination.from ?? 1) + index,
+    },
+    {
+      key: "name",
+      label: "Nama",
+      render: (account) => (
+        <p className="font-semibold text-gray-800">{account.name}</p>
+      ),
+    },
+    {
+      key: "email",
+      label: "Email",
+      render: (account) => (
+        <span className="text-gray-500">{account.email}</span>
+      ),
+    },
+    {
+      key: "role",
+      label: "Role",
+      render: (account) => (
+        <span
+          className={`inline-flex whitespace-nowrap rounded-lg px-3 py-1 text-xs font-semibold ${
+            account.role?.name === "admin_pusat"
+              ? "bg-purple-50 text-purple-600"
+              : account.role?.name === "admin_outlet"
+                ? "bg-blue-50 text-blue-600"
+                : "bg-green-50 text-green-600"
+          }`}
+        >
+          {account.role?.name?.replaceAll("_", " ") ?? "-"}
+        </span>
+      ),
+    },
+    {
+      key: "outlet",
+      label: "Outlet",
+      render: (account) => (
+        <span className="inline-flex whitespace-nowrap rounded-lg bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">
+          {account.outlet?.name ?? "Pusat"}
+        </span>
+      ),
+    },
+  ];
 
   // LOADING
   if (loadingUser || isLoading) {
@@ -234,7 +286,7 @@ export default function AkunPage() {
 
         <SearchFilter
           keyword={keyword}
-          onKeywordChange={setKeyword}
+          onKeywordChange={handleSearchChange}
           placeholder="Cari nama, email, role, atau outlet..."
           filters={[
             {
@@ -287,146 +339,37 @@ export default function AkunPage() {
           )}
         </div>
 
-        {/* TABLE CONTENT */}
-        <div
-          className={`overflow-x-auto transition ${
-            isFetching ? "opacity-60" : ""
-          }`}
-        >
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-gray-500">
-              <tr>
-                <th className="px-5 py-2 font-semibold">#</th>
-                <th className="px-5 py-2 font-semibold">Nama</th>
-                <th className="px-5 py-4 font-semibold">Email</th>
-                <th className="px-5 py-4 font-semibold">Role</th>
-                <th className="px-5 py-4 font-semibold">Outlet</th>
-                <th className="px-5 py-4 text-center font-semibold">Aksi</th>
-              </tr>
-            </thead>
+        <DataTable
+          columns={columns}
+          data={accounts}
+          rowKey="id"
+          loading={isLoading}
+          isFetching={isFetching}
+          actions={{
+            onEdit: (account) => navigate(`/admin/edit-account/${account.id}`),
 
-            <tbody className="divide-y divide-gray-100">
-              {filteredAccounts.map((account, index) => (
-                <tr key={account.id} className="transition hover:bg-gray-50">
-                  <td className="px-5 py-4 text-gray-400">
-                    {(pagination.from ?? 1) + index}
-                  </td>
+            onDelete: (account) => handleDelete(account.id),
 
-                  <td className="px-5 py-4">
-                    <p className="font-semibold text-gray-800">
-                      {account.name}
-                    </p>
-                  </td>
-
-                  <td className="px-5 py-4 text-gray-500">{account.email}</td>
-
-                  <td className="px-5 py-4">
-                    <span
-                      className={`inline-flex whitespace-nowrap rounded-lg px-3 py-1 text-xs font-semibold ${
-                        account.role?.name === "admin_pusat"
-                          ? "bg-purple-50 text-purple-600"
-                          : account.role?.name === "admin_outlet"
-                            ? "bg-blue-50 text-blue-600"
-                            : "bg-green-50 text-green-600"
-                      }`}
-                    >
-                      {account.role?.name?.replaceAll("_", " ") ?? "-"}
-                    </span>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <span className="inline-flex whitespace-nowrap rounded-lg bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600">
-                      {account.outlet?.name ?? "Pusat"}
-                    </span>
-                  </td>
-
-                  <td className="px-5 py-4">
-                    <div className="flex items-center justify-center gap-2">
-                      <ActionButtons
-                        onEdit={() =>
-                          navigate(`/admin/edit-account/${account.id}`)
-                        }
-                        onDelete={() => handleDelete(account.id)}
-                        deleteTitle="Hapus Akun?"
-                        deleteMessage={`Apakah kamu yakin ingin menghapus akun ${account.name}?`}
-                      />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-
-              {filteredAccounts.length === 0 && (
-                <tr>
-                  <td colSpan="6" className="px-5 py-16">
-                    <div className="text-center">
-                      <h3 className="font-semibold text-gray-700">
-                        Akun tidak ditemukan
-                      </h3>
-
-                      <p className="mt-1 text-sm text-gray-400">
-                        Coba gunakan kata kunci atau filter lain.
-                      </p>
-                    </div>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+            deleteTitle: "Hapus Akun?",
+            deleteMessage: (account) =>
+              `Apakah kamu yakin ingin menghapus akun ${account.name}?`,
+          }}
+          emptyTitle="Akun tidak ditemukan"
+          emptyDescription="Coba gunakan kata kunci atau filter lain."
+        />
 
         {/* PAGINATION */}
-        <div className="flex flex-col items-center justify-between gap-4 border-t border-gray-100 p-5 sm:flex-row">
-          <p className="text-sm text-gray-400">
-            Menampilkan{" "}
-            <span className="font-semibold text-gray-700">
-              {pagination.from ?? 0}
-            </span>{" "}
-            sampai{" "}
-            <span className="font-semibold text-gray-700">
-              {pagination.to ?? 0}
-            </span>{" "}
-            dari{" "}
-            <span className="font-semibold text-gray-700">
-              {pagination.total ?? 0}
-            </span>{" "}
-            akun
-          </p>
-
-          <div className="flex items-center gap-3">
-            <button
-              disabled={(pagination.current_page ?? 1) <= 1 || isFetching}
-              onClick={() =>
-                setAccountParams((prev) => ({
-                  ...prev,
-                  page: Math.max(1, prev.page - 1),
-                }))
-              }
-              className="rounded-xl bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-600 transition hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Sebelumnya
-            </button>
-
-            <span className="text-sm font-semibold text-gray-700">
-              {pagination.current_page ?? 1} / {pagination.last_page ?? 1}
-            </span>
-
-            <button
-              disabled={
-                (pagination.current_page ?? 1) >= (pagination.last_page ?? 1) ||
-                isFetching
-              }
-              onClick={() =>
-                setAccountParams((prev) => ({
-                  ...prev,
-                  page: prev.page + 1,
-                }))
-              }
-              className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Berikutnya
-            </button>
-          </div>
-        </div>
+        <TablePagination
+          pagination={pagination}
+          isFetching={isFetching}
+          label="akun"
+          onPageChange={(page) =>
+            setAccountParams((prev) => ({
+              ...prev,
+              page,
+            }))
+          }
+        />
       </div>
     </div>
   );

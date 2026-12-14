@@ -6,24 +6,71 @@ import toast from "react-hot-toast";
 import SearchFilter from "../../../components/SearchFilter";
 import AddButton from "../../../components/AddButton";
 import DataTable from "../../../components/table/DataTable";
+import TablePagination from "../../../components/table/TablePagination";
 
 export default function OutletPage() {
-  const { outlets, isLoading, isError, isFetching, deleteOutlet } =
-    useOutlets();
+  const {
+    outlets = [],
+    isLoading,
+    isError,
+    isFetching,
+    deleteOutlet,
+  } = useOutlets();
 
-  const [keyword, setKeyword] = useState("");
   const navigate = useNavigate();
 
-  // LIVE SEARCH
-  const filteredOutlets = (outlets ?? []).filter((outlet) => {
-    const search = keyword.toLowerCase().trim();
+  // STATE SEARCH DAN PAGINATION
+  const [keyword, setKeyword] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
 
+  const perPage = 8;
+
+  // SEARCH OUTLET
+  const search = keyword.toLowerCase().trim();
+
+  const filteredOutlets = outlets.filter((outlet) => {
     return (
       outlet.name?.toLowerCase().includes(search) ||
       outlet.address?.toLowerCase().includes(search) ||
       outlet.phone?.toLowerCase().includes(search)
     );
   });
+
+  // PAGINATION
+  const totalData = filteredOutlets.length;
+  const totalPages = Math.ceil(totalData / perPage);
+
+  const safeCurrentPage = Math.min(currentPage, Math.max(totalPages, 1));
+
+  const paginatedOutlets = filteredOutlets.slice(
+    (safeCurrentPage - 1) * perPage,
+    safeCurrentPage * perPage,
+  );
+
+  // DATA PAGINATION UNTUK COMPONENT
+  const pagination = {
+    from: totalData === 0 ? 0 : (safeCurrentPage - 1) * perPage + 1,
+
+    to: Math.min(safeCurrentPage * perPage, totalData),
+
+    total: totalData,
+
+    current_page: safeCurrentPage,
+
+    last_page: Math.max(totalPages, 1),
+  };
+
+  // HANDLER SEARCH
+  const handleKeywordChange = (value) => {
+    setKeyword(value);
+    setCurrentPage(1);
+  };
+
+  // RESET SEARCH
+  const handleReset = () => {
+    setKeyword("");
+    setCurrentPage(1);
+  };
 
   // DELETE OUTLET
   const handleDelete = async (id) => {
@@ -33,7 +80,7 @@ export default function OutletPage() {
       toast.success("Outlet berhasil dihapus");
     } catch (error) {
       const message =
-        error.response?.data?.message ||
+        error.response?.data?.message ??
         "Terjadi kesalahan saat menghapus outlet";
 
       toast.error(message);
@@ -41,25 +88,18 @@ export default function OutletPage() {
     }
   };
 
-  // RESET SEARCH
-  const handleReset = () => {
-    setKeyword("");
-  };
-
   // STATISTIK
-  const totalOutlets = outlets?.length ?? 0;
+  const totalOutlets = outlets.length;
 
-  const totalProducts =
-    outlets?.reduce(
-      (total, outlet) => total + Number(outlet.products_count ?? 0),
-      0,
-    ) ?? 0;
+  const totalProducts = outlets.reduce(
+    (total, outlet) => total + Number(outlet.products_count ?? 0),
+    0,
+  );
 
-  const totalCategories =
-    outlets?.reduce(
-      (total, outlet) => total + Number(outlet.categories_count ?? 0),
-      0,
-    ) ?? 0;
+  const totalCategories = outlets.reduce(
+    (total, outlet) => total + Number(outlet.categories_count ?? 0),
+    0,
+  );
 
   // KONFIGURASI KOLOM DATATABLE
   const columns = [
@@ -67,7 +107,7 @@ export default function OutletPage() {
       key: "number",
       label: "#",
       cellClassName: "text-gray-400",
-      render: (_, index) => index + 1,
+      render: (_, index) => (safeCurrentPage - 1) * perPage + index + 1,
     },
     {
       key: "name",
@@ -116,7 +156,7 @@ export default function OutletPage() {
       <div className="space-y-5 animate-pulse">
         <div className="h-8 w-48 rounded-lg bg-gray-200" />
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <div className="h-28 rounded-2xl bg-gray-100" />
           <div className="h-28 rounded-2xl bg-gray-100" />
           <div className="h-28 rounded-2xl bg-gray-100" />
@@ -162,7 +202,6 @@ export default function OutletPage() {
 
       {/* STATISTIK */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {/* TOTAL OUTLET */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">Total Outlet</p>
 
@@ -173,7 +212,6 @@ export default function OutletPage() {
           <p className="mt-1 text-xs text-gray-400">Outlet terdaftar</p>
         </div>
 
-        {/* TOTAL PRODUK */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">Total Produk</p>
 
@@ -184,7 +222,6 @@ export default function OutletPage() {
           <p className="mt-1 text-xs text-gray-400">Produk seluruh outlet</p>
         </div>
 
-        {/* TOTAL KATEGORI */}
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">Total Kategori</p>
 
@@ -196,7 +233,7 @@ export default function OutletPage() {
         </div>
       </div>
 
-      {/* FILTER */}
+      {/* SEARCH FILTER */}
       <div className="space-y-3">
         <div>
           <h2 className="font-bold text-gray-800">Cari Outlet</h2>
@@ -208,7 +245,7 @@ export default function OutletPage() {
 
         <SearchFilter
           keyword={keyword}
-          onKeywordChange={setKeyword}
+          onKeywordChange={handleKeywordChange}
           placeholder="Cari nama outlet, alamat, atau telepon..."
           onReset={handleReset}
         />
@@ -222,7 +259,8 @@ export default function OutletPage() {
             <h2 className="font-bold text-gray-800">Daftar Outlet</h2>
 
             <p className="mt-1 text-sm text-gray-400">
-              Data seluruh outlet yang terdaftar.
+              Menampilkan {pagination.from}–{pagination.to} dari{" "}
+              {pagination.total} outlet.
             </p>
           </div>
 
@@ -236,7 +274,7 @@ export default function OutletPage() {
         {/* DATA TABLE */}
         <DataTable
           columns={columns}
-          data={filteredOutlets}
+          data={paginatedOutlets}
           rowKey="id"
           isFetching={isFetching}
           actions={{
@@ -251,8 +289,20 @@ export default function OutletPage() {
             deleteMessage: (outlet) =>
               `Apakah kamu yakin ingin menghapus outlet ${outlet.name}?`,
           }}
-          emptyTitle="Outlet tidak ditemukan"
-          emptyDescription="Coba gunakan kata kunci pencarian lain."
+          emptyTitle={keyword ? "Outlet tidak ditemukan" : "Belum ada outlet"}
+          emptyDescription={
+            keyword
+              ? "Coba gunakan kata kunci pencarian lain."
+              : "Tambahkan outlet pertama untuk mulai mengelola data."
+          }
+        />
+
+        {/* PAGINATION */}
+        <TablePagination
+          pagination={pagination}
+          label="outlet"
+          isFetching={isFetching}
+          onPageChange={setCurrentPage}
         />
       </div>
     </div>
