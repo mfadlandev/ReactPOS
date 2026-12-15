@@ -259,8 +259,7 @@ export default function OutletPage() {
             <h2 className="font-bold text-gray-800">Daftar Outlet</h2>
 
             <p className="mt-1 text-sm text-gray-400">
-              Menampilkan {pagination.from}–{pagination.to} dari{" "}
-              {pagination.total} outlet.
+              Daftar Outlet yg Tersedia
             </p>
           </div>
 

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAccounts } from "../../../context/AccountContext";
 import { useProducts } from "../../../context/ProductContext";
@@ -14,6 +13,7 @@ export default function AkunPage() {
   const {
     getAccounts,
     accountParams,
+    setAccountParams,
     deleteAccount,
     getRoles,
   } = useAccounts();
@@ -21,14 +21,6 @@ export default function AkunPage() {
   const { getCurrentUser, getOutlets } = useProducts();
 
   const navigate = useNavigate();
-
-  // STATE SEARCH DAN FILTER
-  const [keyword, setKeyword] = useState("");
-  const [selectedRole, setSelectedRole] = useState("");
-  const [selectedOutlet, setSelectedOutlet] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-
-  const perPage = 8;
 
   // USER LOGIN
   const { data: userResponse, isLoading: loadingUser } = useQuery({
@@ -48,8 +40,9 @@ export default function AkunPage() {
     isFetching,
   } = useQuery({
     queryKey: ["accounts", accountParams],
-    queryFn: getAccounts,
+    queryFn: () => getAccounts(accountParams),
     enabled: !loadingUser,
+    placeholderData: (previousData) => previousData,
   });
 
   // GET ROLES
@@ -82,75 +75,55 @@ export default function AkunPage() {
     ? roles
     : roles.filter((role) => role.name === "karyawan");
 
-  // LIVE SEARCH
-  const search = keyword.toLowerCase().trim();
-
-  const filteredAccounts = accounts.filter((account) => {
-    const matchKeyword =
-      account.name?.toLowerCase().includes(search) ||
-      account.email?.toLowerCase().includes(search) ||
-      account.role?.name?.toLowerCase().includes(search) ||
-      account.outlet?.name?.toLowerCase().includes(search);
-
-    const matchRole = !selectedRole || String(account.role_id) === selectedRole;
-
-    const matchOutlet =
-      !selectedOutlet || String(account.outlet_id) === selectedOutlet;
-
-    return matchKeyword && matchRole && matchOutlet;
-  });
-
-  // PAGINATION
-  const totalData = filteredAccounts.length;
-  const totalPages = Math.ceil(totalData / perPage);
-
-  const safeCurrentPage = Math.min(currentPage, Math.max(totalPages, 1));
-
-  const paginatedAccounts = filteredAccounts.slice(
-    (safeCurrentPage - 1) * perPage,
-    safeCurrentPage * perPage,
-  );
-
-  const tablePagination = {
-    from: totalData === 0 ? 0 : (safeCurrentPage - 1) * perPage + 1,
-    to: Math.min(safeCurrentPage * perPage, totalData),
-    total: totalData,
-    current_page: safeCurrentPage,
-    last_page: Math.max(totalPages, 1),
-  };
-
-  // FILTER CHANGE
-  const handleFilterChange = (name, value) => {
-    if (name === "role_id") {
-      setSelectedRole(value);
-    }
-
-    if (name === "outlet_id") {
-      setSelectedOutlet(value);
-    }
-
-    setCurrentPage(1);
-  };
-
-  // SEARCH CHANGE
+  // SEARCH
   const handleSearchChange = (value) => {
-    setKeyword(value);
-    setCurrentPage(1);
+    setAccountParams((prev) => ({
+      ...prev,
+      keyword: value,
+      page: 1,
+    }));
+  };
+
+  // FILTER
+  const handleFilterChange = (name, value) => {
+    setAccountParams((prev) => ({
+      ...prev,
+      [name]: value,
+      page: 1,
+    }));
   };
 
   // RESET FILTER
   const handleReset = () => {
-    setKeyword("");
-    setSelectedRole("");
-    setSelectedOutlet("");
-    setCurrentPage(1);
+    setAccountParams((prev) => ({
+      ...prev,
+      keyword: "",
+      role_id: "",
+      outlet_id: "",
+      page: 1,
+    }));
+  };
+
+  // PAGINATION
+  const handlePageChange = (page) => {
+    setAccountParams((prev) => ({
+      ...prev,
+      page,
+    }));
   };
 
   // DELETE ACCOUNT
   const handleDelete = async (id) => {
     try {
       await deleteAccount(id);
+
       toast.success("Akun berhasil dihapus");
+
+      // Refresh data setelah menghapus
+      setAccountParams((prev) => ({
+        ...prev,
+        page: 1,
+      }));
     } catch (error) {
       toast.error(error.response?.data?.message ?? "Gagal menghapus akun");
 
@@ -158,7 +131,7 @@ export default function AkunPage() {
     }
   };
 
-  // STATISTIK
+  // STATISTIK HALAMAN SAAT INI
   const totalAdmins = accounts.filter((account) =>
     ["admin_pusat", "admin_outlet"].includes(account.role?.name),
   ).length;
@@ -172,7 +145,7 @@ export default function AkunPage() {
     {
       key: "number",
       label: "#",
-      render: (_, index) => (safeCurrentPage - 1) * perPage + index + 1,
+      render: (_, index) => (pagination.from ?? 1) + index,
     },
     {
       key: "name",
@@ -275,7 +248,7 @@ export default function AkunPage() {
             {pagination.total ?? 0}
           </h2>
 
-          <p className="mt-1 text-xs text-gray-400">Akun terdaftar</p>
+          <p className="mt-1 text-xs text-gray-400">Seluruh akun terdaftar</p>
         </div>
 
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
@@ -285,9 +258,7 @@ export default function AkunPage() {
             {totalAdmins}
           </h2>
 
-          <p className="mt-1 text-xs text-gray-400">
-            Admin pada data yang dimuat
-          </p>
+          <p className="mt-1 text-xs text-gray-400">Admin pada halaman ini</p>
         </div>
 
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
@@ -298,7 +269,7 @@ export default function AkunPage() {
           </h2>
 
           <p className="mt-1 text-xs text-gray-400">
-            Karyawan pada data yang dimuat
+            Karyawan pada halaman ini
           </p>
         </div>
       </div>
@@ -314,13 +285,13 @@ export default function AkunPage() {
         </div>
 
         <SearchFilter
-          keyword={keyword}
+          keyword={accountParams.keyword}
           onKeywordChange={handleSearchChange}
           placeholder="Cari nama, email, role, atau outlet..."
           filters={[
             {
               key: "role",
-              value: selectedRole,
+              value: accountParams.role_id,
               placeholder: "Semua Role",
               onChange: (value) => handleFilterChange("role_id", value),
               options: filteredRoles.map((role) => ({
@@ -332,7 +303,7 @@ export default function AkunPage() {
               ? [
                   {
                     key: "outlet",
-                    value: selectedOutlet,
+                    value: accountParams.outlet_id,
                     placeholder: loadingOutlets
                       ? "Memuat outlet..."
                       : "Semua Outlet",
@@ -356,8 +327,7 @@ export default function AkunPage() {
             <h2 className="font-bold text-gray-800">Daftar Akun</h2>
 
             <p className="mt-1 text-sm text-gray-400">
-              Menampilkan {tablePagination.from}–{tablePagination.to} dari{" "}
-              {tablePagination.total} akun.
+              Daftar Akun yg Tersedia
             </p>
           </div>
 
@@ -370,7 +340,7 @@ export default function AkunPage() {
 
         <DataTable
           columns={columns}
-          data={paginatedAccounts}
+          data={accounts}
           rowKey="id"
           loading={isLoading}
           isFetching={isFetching}
@@ -389,10 +359,10 @@ export default function AkunPage() {
 
         {/* PAGINATION */}
         <TablePagination
-          pagination={tablePagination}
+          pagination={pagination}
           isFetching={isFetching}
           label="akun"
-          onPageChange={setCurrentPage}
+          onPageChange={handlePageChange}
         />
       </div>
     </div>
