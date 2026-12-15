@@ -3,7 +3,6 @@ import { CartContext } from "../context/CartContext";
 import { useTransactions } from "../context/TransactionContext";
 import Receipt from "../components/Receipt";
 import toast from "react-hot-toast";
-import { createPortal } from "react-dom";
 
 export default function OrderModal({ onClose, nama, tipe, onOrder }) {
   const { cart, subtotal, appliedVoucher, discountAmount, clearCart } =

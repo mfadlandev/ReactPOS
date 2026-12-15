@@ -14,7 +14,6 @@ export default function AkunPage() {
   const {
     getAccounts,
     accountParams,
-    setAccountParams,
     deleteAccount,
     getRoles,
   } = useAccounts();
@@ -23,9 +22,13 @@ export default function AkunPage() {
 
   const navigate = useNavigate();
 
+  // STATE SEARCH DAN FILTER
   const [keyword, setKeyword] = useState("");
   const [selectedRole, setSelectedRole] = useState("");
   const [selectedOutlet, setSelectedOutlet] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const perPage = 8;
 
   // USER LOGIN
   const { data: userResponse, isLoading: loadingUser } = useQuery({
@@ -79,6 +82,43 @@ export default function AkunPage() {
     ? roles
     : roles.filter((role) => role.name === "karyawan");
 
+  // LIVE SEARCH
+  const search = keyword.toLowerCase().trim();
+
+  const filteredAccounts = accounts.filter((account) => {
+    const matchKeyword =
+      account.name?.toLowerCase().includes(search) ||
+      account.email?.toLowerCase().includes(search) ||
+      account.role?.name?.toLowerCase().includes(search) ||
+      account.outlet?.name?.toLowerCase().includes(search);
+
+    const matchRole = !selectedRole || String(account.role_id) === selectedRole;
+
+    const matchOutlet =
+      !selectedOutlet || String(account.outlet_id) === selectedOutlet;
+
+    return matchKeyword && matchRole && matchOutlet;
+  });
+
+  // PAGINATION
+  const totalData = filteredAccounts.length;
+  const totalPages = Math.ceil(totalData / perPage);
+
+  const safeCurrentPage = Math.min(currentPage, Math.max(totalPages, 1));
+
+  const paginatedAccounts = filteredAccounts.slice(
+    (safeCurrentPage - 1) * perPage,
+    safeCurrentPage * perPage,
+  );
+
+  const tablePagination = {
+    from: totalData === 0 ? 0 : (safeCurrentPage - 1) * perPage + 1,
+    to: Math.min(safeCurrentPage * perPage, totalData),
+    total: totalData,
+    current_page: safeCurrentPage,
+    last_page: Math.max(totalPages, 1),
+  };
+
   // FILTER CHANGE
   const handleFilterChange = (name, value) => {
     if (name === "role_id") {
@@ -89,22 +129,13 @@ export default function AkunPage() {
       setSelectedOutlet(value);
     }
 
-    setAccountParams((prev) => ({
-      ...prev,
-      [name]: value,
-      page: 1,
-    }));
+    setCurrentPage(1);
   };
 
   // SEARCH CHANGE
   const handleSearchChange = (value) => {
     setKeyword(value);
-
-    setAccountParams((prev) => ({
-      ...prev,
-      keyword: value,
-      page: 1,
-    }));
+    setCurrentPage(1);
   };
 
   // RESET FILTER
@@ -112,14 +143,7 @@ export default function AkunPage() {
     setKeyword("");
     setSelectedRole("");
     setSelectedOutlet("");
-
-    setAccountParams((prev) => ({
-      ...prev,
-      keyword: "",
-      role_id: "",
-      outlet_id: "",
-      page: 1,
-    }));
+    setCurrentPage(1);
   };
 
   // DELETE ACCOUNT
@@ -134,12 +158,21 @@ export default function AkunPage() {
     }
   };
 
+  // STATISTIK
+  const totalAdmins = accounts.filter((account) =>
+    ["admin_pusat", "admin_outlet"].includes(account.role?.name),
+  ).length;
+
+  const totalEmployees = accounts.filter(
+    (account) => account.role?.name === "karyawan",
+  ).length;
+
   // TABLE COLUMNS
   const columns = [
     {
       key: "number",
       label: "#",
-      render: (_, index) => (pagination.from ?? 1) + index,
+      render: (_, index) => (safeCurrentPage - 1) * perPage + index + 1,
     },
     {
       key: "name",
@@ -249,28 +282,23 @@ export default function AkunPage() {
           <p className="text-sm font-medium text-gray-500">Total Admin</p>
 
           <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
-            {
-              accounts.filter((account) =>
-                ["admin_pusat", "admin_outlet"].includes(account.role?.name),
-              ).length
-            }
+            {totalAdmins}
           </h2>
 
-          <p className="mt-1 text-xs text-gray-400">Admin pada halaman ini</p>
+          <p className="mt-1 text-xs text-gray-400">
+            Admin pada data yang dimuat
+          </p>
         </div>
 
         <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
           <p className="text-sm font-medium text-gray-500">Akun Karyawan</p>
 
           <h2 className="mt-4 text-2xl font-extrabold text-gray-800">
-            {
-              accounts.filter((account) => account.role?.name === "karyawan")
-                .length
-            }
+            {totalEmployees}
           </h2>
 
           <p className="mt-1 text-xs text-gray-400">
-            Karyawan pada halaman ini
+            Karyawan pada data yang dimuat
           </p>
         </div>
       </div>
@@ -323,13 +351,13 @@ export default function AkunPage() {
 
       {/* TABLE */}
       <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
-        {/* TABLE HEADER */}
         <div className="flex flex-col gap-2 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="font-bold text-gray-800">Daftar Akun</h2>
 
             <p className="mt-1 text-sm text-gray-400">
-              Data akun pengguna POS.
+              Menampilkan {tablePagination.from}–{tablePagination.to} dari{" "}
+              {tablePagination.total} akun.
             </p>
           </div>
 
@@ -342,7 +370,7 @@ export default function AkunPage() {
 
         <DataTable
           columns={columns}
-          data={accounts}
+          data={paginatedAccounts}
           rowKey="id"
           loading={isLoading}
           isFetching={isFetching}
@@ -361,15 +389,10 @@ export default function AkunPage() {
 
         {/* PAGINATION */}
         <TablePagination
-          pagination={pagination}
+          pagination={tablePagination}
           isFetching={isFetching}
           label="akun"
-          onPageChange={(page) =>
-            setAccountParams((prev) => ({
-              ...prev,
-              page,
-            }))
-          }
+          onPageChange={setCurrentPage}
         />
       </div>
     </div>
