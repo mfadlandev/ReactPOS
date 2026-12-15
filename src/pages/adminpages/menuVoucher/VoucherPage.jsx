@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { useVouchers } from "../../../context/VoucherContext";
+import { useAuth } from "../../../context/AuthContext";
 import toast from "react-hot-toast";
 
 import SearchFilter from "../../../components/SearchFilter";
@@ -9,6 +10,8 @@ import TablePagination from "../../../components/table/TablePagination";
 
 export default function VoucherPage() {
   const navigate = useNavigate();
+
+  const { user } = useAuth();
 
   const {
     vouchers,
@@ -20,6 +23,10 @@ export default function VoucherPage() {
     deleteVoucher,
     setVoucherParams,
   } = useVouchers();
+
+  // CEK ROLE USER
+  const roleName = user?.role?.name ?? user?.role;
+  const isAdminPusat = roleName === "admin_pusat";
 
   // FORMAT RUPIAH
   const formatRupiah = (value) => {
@@ -182,7 +189,7 @@ export default function VoucherPage() {
     },
   ];
 
-  // LOADING (hanya saat load pertama, berkat placeholderData di context)
+  // LOADING
   if (isLoading) {
     return (
       <div className="space-y-5 animate-pulse">
@@ -276,7 +283,7 @@ export default function VoucherPage() {
         </div>
 
         <SearchFilter
-          keyword={voucherParams.keyword}
+          keyword={voucherParams.keyword ?? ""}
           onKeywordChange={(value) => handleFilterChange("keyword", value)}
           placeholder="Cari kode atau nama voucher..."
           onReset={handleReset}
@@ -318,6 +325,8 @@ export default function VoucherPage() {
 
             deleteMessage: (voucher) =>
               `Apakah kamu yakin ingin menghapus voucher ${voucher.code}?`,
+
+            isDisabled: (voucher) => !isAdminPusat && voucher.outlet_id == null,
           }}
           emptyTitle="Voucher tidak ditemukan"
           emptyDescription="Coba gunakan kata kunci lain."

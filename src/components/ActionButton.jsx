@@ -6,6 +6,7 @@ export default function ActionButtons({
   deleteTitle = "Hapus Data?",
   deleteMessage = "Apakah kamu yakin ingin menghapus data ini? Tindakan ini tidak dapat dibatalkan.",
   isDeleting = false,
+  disabled = false,
 }) {
   const [showConfirm, setShowConfirm] = useState(false);
 
@@ -14,7 +15,7 @@ export default function ActionButtons({
       await onDelete();
       setShowConfirm(false);
     } catch (error) {
-      return "error", error;
+      console.error("Gagal menghapus data:", error);
     }
   };
 
@@ -24,7 +25,8 @@ export default function ActionButtons({
         <button
           type="button"
           onClick={onEdit}
-          className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-100"
+          disabled={disabled}
+          className="rounded-lg bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-600 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-blue-50"
         >
           Edit
         </button>
@@ -32,8 +34,8 @@ export default function ActionButtons({
         <button
           type="button"
           onClick={() => setShowConfirm(true)}
-          disabled={isDeleting}
-          className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={disabled || isDeleting}
+          className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-red-50"
         >
           Hapus
         </button>
@@ -51,7 +53,11 @@ export default function ActionButtons({
             <div className="mb-6 text-center">
               <h2 className="text-xl font-bold text-gray-800">{deleteTitle}</h2>
 
-              <p className="mt-2 text-sm text-gray-500">{deleteMessage}</p>
+              <p className="mt-2 text-sm text-gray-500">
+                {typeof deleteMessage === "function"
+                  ? deleteMessage()
+                  : deleteMessage}
+              </p>
             </div>
 
             <div className="flex gap-3">

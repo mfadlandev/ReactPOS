@@ -91,6 +91,7 @@ export default function DataTable({
                               ? actions.deleteMessage(item)
                               : actions.deleteMessage
                           }
+                          disabled={actions.isDisabled?.(item) ?? false}
                         />
                       )}
                     </div>
