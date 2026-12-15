@@ -11,12 +11,6 @@ export default function ProductForm() {
 
   const navigate = useNavigate();
 
-  // Ambil kategori
-  const { data: categories = [], isLoading: loadingCategories } = useQuery({
-    queryKey: ["categories"],
-    queryFn: getCategories,
-  });
-
   // Ambil data user yang login
   const { data: userResponse, isLoading: loadingUser } = useQuery({
     queryKey: ["currentUser"],
@@ -25,8 +19,17 @@ export default function ProductForm() {
 
   const currentUser = userResponse?.data ?? userResponse;
 
-  const roleName = currentUser?.role?.name ?? currentUser?.role;
+  const roleName = String(currentUser?.role?.name ?? currentUser?.role ?? "")
+    .toLowerCase()
+    .trim();
+
   const isAdminPusat = roleName === "admin_pusat";
+
+  // Ambil kategori
+  const { data: categories = [], isLoading: loadingCategories } = useQuery({
+    queryKey: ["categories"],
+    queryFn: getCategories,
+  });
 
   // Ambil outlet hanya untuk admin pusat
   const {
@@ -53,15 +56,22 @@ export default function ProductForm() {
   const [previewImage, setPreviewImage] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Tentukan outlet yang sedang digunakan
-  const selectedOutletId = isAdminPusat
-    ? formData.outlet_id
-    : currentUser?.outlet_id;
-
-  // Filter kategori berdasarkan outlet
-  const filteredCategories = categories.filter(
-    (category) => String(category.outlet_id) === String(selectedOutletId),
+  // Outlet admin pusat berasal dari pilihan form.
+  // Outlet admin outlet berasal dari akun yang sedang login.
+  const selectedOutletId = String(
+    isAdminPusat
+      ? formData.outlet_id
+      : (currentUser?.outlet_id ?? currentUser?.outlet?.id ?? ""),
   );
+
+  // Filter kategori berdasarkan outlet yang digunakan
+  const filteredCategories = categories.filter((category) => {
+    const categoryOutletId = category.outlet_id ?? category.outlet?.id;
+
+    return (
+      selectedOutletId !== "" && String(categoryOutletId) === selectedOutletId
+    );
+  });
 
   // HANDLE INPUT
   const handleChange = (e) => {
@@ -83,13 +93,11 @@ export default function ProductForm() {
       ...prev,
       [name]: value,
 
-      // Reset kategori ketika outlet berubah
       ...(name === "outlet_id" && {
         category_id: "",
       }),
     }));
 
-    // Bersihkan error kategori ketika outlet diganti
     if (name === "outlet_id") {
       setErrors((prev) => ({
         ...prev,
@@ -105,13 +113,16 @@ export default function ProductForm() {
 
     setErrors({});
 
-    // Pastikan user sudah dimuat
     if (loadingUser || !currentUser) {
       toast.error("Data user belum tersedia.");
       return;
     }
 
-    // Admin pusat wajib memilih outlet
+    if (!selectedOutletId) {
+      toast.error("Outlet akun belum tersedia.");
+      return;
+    }
+
     if (isAdminPusat && !formData.outlet_id) {
       setErrors({
         outlet_id: ["Silakan pilih outlet terlebih dahulu."],
@@ -121,7 +132,6 @@ export default function ProductForm() {
       return;
     }
 
-    // Pastikan kategori sudah dipilih
     if (!formData.category_id) {
       setErrors({
         category_id: ["Silakan pilih kategori terlebih dahulu."],
@@ -144,11 +154,7 @@ export default function ProductForm() {
     });
 
     // Outlet ditentukan berdasarkan role
-    if (isAdminPusat) {
-      data.append("outlet_id", formData.outlet_id);
-    } else {
-      data.append("outlet_id", currentUser.outlet_id);
-    }
+    data.append("outlet_id", selectedOutletId);
 
     try {
       await addProduct(data);
@@ -250,7 +256,7 @@ export default function ProductForm() {
                 type="text"
                 value={
                   currentUser?.outlet?.name ||
-                  `Outlet ID ${currentUser?.outlet_id ?? "-"}`
+                  `Outlet ID ${selectedOutletId || "-"}`
                 }
                 disabled
                 className="w-full rounded-xl border border-gray-200 px-4 py-3 text-sm bg-gray-100 text-gray-500 cursor-not-allowed"
@@ -307,15 +313,18 @@ export default function ProductForm() {
                 {loadingCategories
                   ? "Memuat kategori..."
                   : !selectedOutletId
-                    ? "Pilih outlet terlebih dahulu"
+                    ? "Outlet belum tersedia"
                     : filteredCategories.length === 0
                       ? "Belum ada kategori pada outlet ini"
                       : "-- Pilih Kategori --"}
               </option>
 
               {filteredCategories.map((category) => (
-                <option key={category.category_id} value={category.category_id}>
-                  {category.category}
+                <option
+                  key={category.category_id ?? category.id}
+                  value={category.category_id ?? category.id}
+                >
+                  {category.category ?? category.name}
                 </option>
               ))}
             </select>
