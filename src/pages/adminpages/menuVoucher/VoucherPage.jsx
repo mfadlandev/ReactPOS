@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useVouchers } from "../../../context/VoucherContext";
 import toast from "react-hot-toast";
@@ -14,24 +13,13 @@ export default function VoucherPage() {
   const {
     vouchers,
     pagination,
+    voucherParams,
     isLoading,
     isError,
     isFetching,
     deleteVoucher,
     setVoucherParams,
   } = useVouchers();
-
-  const [keyword, setKeyword] = useState("");
-
-  // PENCARIAN VOUCHER
-  const filteredVouchers = (vouchers ?? []).filter((voucher) => {
-    const search = keyword.toLowerCase().trim();
-
-    return (
-      voucher.code?.toLowerCase().includes(search) ||
-      voucher.name?.toLowerCase().includes(search)
-    );
-  });
 
   // FORMAT RUPIAH
   const formatRupiah = (value) => {
@@ -49,9 +37,30 @@ export default function VoucherPage() {
     });
   };
 
+  // UPDATE FILTER
+  const handleFilterChange = (name, value) => {
+    setVoucherParams((prev) => ({
+      ...prev,
+      [name]: value,
+      page: 1,
+    }));
+  };
+
   // RESET PENCARIAN
   const handleReset = () => {
-    setKeyword("");
+    setVoucherParams((prev) => ({
+      ...prev,
+      keyword: "",
+      page: 1,
+    }));
+  };
+
+  // GANTI HALAMAN
+  const handlePageChange = (page) => {
+    setVoucherParams((prev) => ({
+      ...prev,
+      page,
+    }));
   };
 
   // HAPUS VOUCHER
@@ -173,7 +182,7 @@ export default function VoucherPage() {
     },
   ];
 
-  // LOADING
+  // LOADING (hanya saat load pertama, berkat placeholderData di context)
   if (isLoading) {
     return (
       <div className="space-y-5 animate-pulse">
@@ -267,8 +276,8 @@ export default function VoucherPage() {
         </div>
 
         <SearchFilter
-          keyword={keyword}
-          onKeywordChange={setKeyword}
+          keyword={voucherParams.keyword}
+          onKeywordChange={(value) => handleFilterChange("keyword", value)}
           placeholder="Cari kode atau nama voucher..."
           onReset={handleReset}
         />
@@ -296,7 +305,7 @@ export default function VoucherPage() {
         {/* DATA TABLE */}
         <DataTable
           columns={columns}
-          data={filteredVouchers}
+          data={vouchers}
           rowKey="voucher_id"
           isFetching={isFetching}
           actions={{
@@ -319,12 +328,7 @@ export default function VoucherPage() {
           pagination={pagination}
           isFetching={isFetching}
           label="voucher"
-          onPageChange={(page) =>
-            setVoucherParams((prev) => ({
-              ...prev,
-              page,
-            }))
-          }
+          onPageChange={handlePageChange}
         />
       </div>
     </div>

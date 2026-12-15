@@ -9,7 +9,8 @@ export function VoucherProvider({ children }) {
 
   const [voucherParams, setVoucherParams] = useState({
     page: 1,
-    limit: 10,
+    limit: 8,
+    keyword: "",
   });
 
   // Ambil daftar voucher
@@ -27,6 +28,7 @@ export function VoucherProvider({ children }) {
 
       return response.data;
     },
+    placeholderData: (previousData) => previousData,
   });
 
   // Tambah voucher
